@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { execShell } from "../lib/exec.ts";
-import { PROJECTS } from "../lib/projects.ts";
+import { findProject } from "../lib/registry.ts";
 
 const app = new Hono();
 
@@ -27,7 +27,7 @@ app.get("/status", async (c) => {
 
 app.post("/open/:project", async (c) => {
   const name = c.req.param("project");
-  const project = PROJECTS.find((p) => p.name === name);
+  const project = findProject(name);
   if (!project) return c.json({ error: "Unknown project" }, 404);
 
   try {

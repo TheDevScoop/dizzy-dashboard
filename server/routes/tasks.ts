@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { PROJECTS } from "../lib/projects.ts";
 import {
   extractProjectVariables,
   variablesToContext,

@@ -20,6 +20,15 @@ import rulesRoutes from "./routes/rules.ts";
 import pluginRoutes from "./routes/plugins.ts";
 import variableRoutes from "./routes/variables.ts";
 import teamRoutes from "./routes/teams.ts";
+import usageRoutes from "./routes/usage.ts";
+import gitRoutes from "./routes/git.ts";
+import filesRoutes from "./routes/files.ts";
+import terminalRoutes from "./routes/terminal.ts";
+import githubRoutes from "./routes/github.ts";
+import { migrateIfNeeded } from "./lib/registry.ts";
+
+// Ensure projects.json exists on first startup
+migrateIfNeeded();
 
 const DIST = path.resolve(import.meta.dir, "../dist");
 const indexHtml = readFileSync(path.join(DIST, "index.html"), "utf-8");
@@ -46,6 +55,11 @@ app.route("/api/rules", rulesRoutes);
 app.route("/api/plugins", pluginRoutes);
 app.route("/api/variables", variableRoutes);
 app.route("/api/teams", teamRoutes);
+app.route("/api/usage", usageRoutes);
+app.route("/api/git", gitRoutes);
+app.route("/api/files", filesRoutes);
+app.route("/api/terminal", terminalRoutes);
+app.route("/api/github", githubRoutes);
 
 // Static assets
 app.use("/assets/*", serveStatic({ root: "./dist" }));

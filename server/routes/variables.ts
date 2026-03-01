@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { PROJECTS } from "../lib/projects.ts";
+import { getProjects, findProject } from "../lib/registry.ts";
 import {
   extractProjectVariables,
   variablesToContext,
@@ -12,7 +12,7 @@ const app = new Hono();
 // GET / — All projects' variable registries
 app.get("/", async (c) => {
   const results = await Promise.all(
-    PROJECTS.map(async (project) => {
+    getProjects().map(async (project) => {
       const vars = await extractProjectVariables(project.name);
       return { name: project.name, variables: vars };
     }),
@@ -49,7 +49,7 @@ app.get("/:project/suggestions", async (c) => {
 // POST /:project/suggest — AI-powered prompt suggestions (uses Claude)
 app.post("/:project/suggest", async (c) => {
   const name = c.req.param("project");
-  const project = PROJECTS.find((p) => p.name === name);
+  const project = findProject(name);
   if (!project) return c.json({ error: "Unknown project" }, 404);
   try {
     const suggestions = await generateAISuggestions(name);

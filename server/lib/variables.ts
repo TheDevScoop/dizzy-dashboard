@@ -2,7 +2,7 @@ import { readFile, readdir, stat } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import os from "os";
-import { PROJECTS } from "./projects.ts";
+import { findProject } from "./registry.ts";
 import { SKILLS_DIR, MCP_PATH, AGENTS_DIR } from "./config-paths.ts";
 import { execShell } from "./exec.ts";
 import { getGitInfo } from "../routes/projects.ts";
@@ -17,7 +17,7 @@ const CACHE_TTL = 30_000; // 30s
 export async function extractProjectVariables(
   projectName: string,
 ): Promise<ProjectVariables | null> {
-  const project = PROJECTS.find((p) => p.name === projectName);
+  const project = findProject(projectName);
   if (!project) return null;
 
   // Check cache
@@ -411,7 +411,7 @@ async function getGitHubActivity(projectPath: string): Promise<string> {
 export async function generateAISuggestions(
   projectName: string,
 ): Promise<AISuggestion[]> {
-  const project = PROJECTS.find((p) => p.name === projectName);
+  const project = findProject(projectName);
   if (!project) return [];
 
   // Gather all context in parallel
