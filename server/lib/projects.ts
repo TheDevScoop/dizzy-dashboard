@@ -1,0 +1,14 @@
+export interface Project {
+  name: string;
+  path: string;
+  description: string;
+}
+
+export const PROJECTS: Project[] = [
+  { name: "milady", path: "/opt/apps/milady", description: "Milady AI platform (main repo)" },
+  { name: "workspace", path: "/opt/apps/milady-workspace", description: "Milady development workspace" },
+  { name: "plugin", path: "/opt/apps/milady-claude-plugin", description: "Milady Claude Code plugin" },
+  { name: "polymarket", path: "/opt/apps/polymarket-agents", description: "Polymarket trading agents" },
+  { name: "agent-service", path: "/opt/apps/claude-agent-service", description: "Claude Agent SDK service" },
+  { name: "control", path: "/root", description: "Control plane (server management)" },
+];

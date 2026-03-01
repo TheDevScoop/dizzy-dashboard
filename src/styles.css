@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  /* Tokyonight Storm palette */
+  --color-bg: #24283b;
+  --color-bg-dark: #1f2335;
+  --color-bg-highlight: #292e42;
+  --color-bg-surface: #303446;
+  --color-border: #3b4261;
+  --color-fg: #c0caf5;
+  --color-fg-dim: #565f89;
+  --color-fg-dark: #414868;
+
+  --color-blue: #7aa2f7;
+  --color-cyan: #7dcfff;
+  --color-green: #9ece6a;
+  --color-magenta: #bb9af7;
+  --color-orange: #ff9e64;
+  --color-red: #f7768e;
+  --color-yellow: #e0af68;
+  --color-teal: #73daca;
+
+  --color-primary: var(--color-blue);
+  --color-success: var(--color-green);
+  --color-warning: var(--color-orange);
+  --color-danger: var(--color-red);
+  --color-info: var(--color-cyan);
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-bg-dark);
+  color: var(--color-fg);
+  font-family: "JetBrains Mono", "Fira Code", "SF Mono", ui-monospace, monospace;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg-dark);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-fg-dark);
+}
+
+/* SSE stream output */
+.stream-output {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}

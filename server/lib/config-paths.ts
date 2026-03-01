@@ -1,0 +1,12 @@
+export const CLAUDE_DIR = "/root/.claude";
+export const SETTINGS_PATH = `${CLAUDE_DIR}/settings.local.json`;
+export const MCP_PATH = `${CLAUDE_DIR}/.mcp.json`;
+export const SKILLS_DIR = `${CLAUDE_DIR}/skills`;
+export const SESSIONS_DIR = "/opt/apps/milady/.dizzy/sessions";
+export const BACKUPS_DIR = `${CLAUDE_DIR}/backups`;
+export const PLUGINS_DIR = `${CLAUDE_DIR}/plugins/marketplaces/claude-plugins-official/plugins`;
+export const HOOKS_STATE_PATH = `${CLAUDE_DIR}/hooks-state.json`;
+export const AGENTS_DIR = `${CLAUDE_DIR}/agents`;
+export const TEAMS_DIR = `${CLAUDE_DIR}/teams`;
+export const TASKS_BASE_DIR = `${CLAUDE_DIR}/tasks`;
+export const CUSTOM_HOOKS_DIR = `${PLUGINS_DIR}/dizzy-custom/hooks`;
