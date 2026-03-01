@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApi } from "../../hooks/useApi.ts";
 import { api } from "../../lib/api.ts";
 import { Card, CardHeader, CardTitle, Badge, Button } from "../ui/index.ts";
+import { useToast } from "../../contexts/ToastContext.tsx";
 
 interface GitCommit {
   hash: string;
@@ -56,6 +57,7 @@ export function GitPanel() {
   const [selected, setSelected] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [actionOutput, setActionOutput] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const projects = allProjects?.filter((p) => !p.error || p.branches.length > 0) ?? [];
   const activeProject = projects.find((p) => p.project === selected) ?? projects[0] ?? null;
@@ -67,8 +69,10 @@ export function GitPanel() {
     try {
       const result = await api<{ output: string }>(`/git/${activeProject.project}/${action}`, { method: "POST" });
       setActionOutput(result.output);
+      toast(`git ${action} complete`, "success");
     } catch (err: any) {
       setActionOutput(`Error: ${err.message}`);
+      toast(`git ${action} failed: ${err.message}`, "error");
     } finally {
       setActionLoading(null);
     }

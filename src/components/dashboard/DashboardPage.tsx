@@ -1,24 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApi } from "../../hooks/useApi.ts";
 import { useChat } from "../../contexts/ChatContext.tsx";
 import { Card, CardHeader, CardTitle, Badge, StatusDot, Button } from "../ui/index.ts";
-import { formatBytes, formatUptime } from "../../lib/format.ts";
+import { formatBytes } from "../../lib/format.ts";
 import { api } from "../../lib/api.ts";
 import { CostTracker } from "./CostTracker.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { FileExplorer } from "./FileExplorer.tsx";
 import { EmbeddedTerminal } from "./EmbeddedTerminal.tsx";
-
-interface SystemStats {
-  hostname: string;
-  platform: string;
-  uptime: string;
-  uptimeSeconds: number;
-  cpu: { model: string; cores: number; load: number[] };
-  memory: { total: number; used: number; free: number; percent: number };
-  disk: { total: string; used: string; available: string; percent: string };
-}
+import { HealthGauges } from "./HealthGauges.tsx";
+import { ContextWindowViz } from "./ContextWindowViz.tsx";
 
 interface PM2Process {
   name: string;
@@ -40,12 +32,20 @@ const TABS: { id: DashTab; label: string }[] = [
 ];
 
 export function DashboardPage() {
-  const { data: stats } = useApi<SystemStats>("/system/stats", 5000);
   const { data: pm2, refetch: refetchPm2 } = useApi<PM2Process[]>("/system/pm2", 10000);
   const { terminals, activeId, switchTerminal, streamingCount } = useChat();
   const navigate = useNavigate();
   const [pm2Loading, setPm2Loading] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DashTab>("overview");
+
+  // Listen for command palette dash-tab events
+  useEffect(() => {
+    const handler = (e: CustomEvent<string>) => {
+      setActiveTab(e.detail as DashTab);
+    };
+    document.addEventListener("dash-tab", handler as EventListener);
+    return () => document.removeEventListener("dash-tab", handler as EventListener);
+  }, []);
 
   const goToTerminal = (id: string) => {
     switchTerminal(id);
@@ -87,39 +87,8 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Stats row — always visible */}
-      {stats && (
-        <div className="grid grid-cols-4 gap-4">
-          <Card>
-            <p className="text-xs text-fg-dim mb-1">CPU</p>
-            <p className="text-xl font-bold text-blue">
-              {stats.cpu.load[0]?.toFixed(2)}
-            </p>
-            <p className="text-xs text-fg-dark mt-1">{stats.cpu.cores} cores</p>
-          </Card>
-          <Card>
-            <p className="text-xs text-fg-dim mb-1">Memory</p>
-            <p className="text-xl font-bold text-magenta">{stats.memory.percent}%</p>
-            <p className="text-xs text-fg-dark mt-1">
-              {formatBytes(stats.memory.used)} / {formatBytes(stats.memory.total)}
-            </p>
-          </Card>
-          <Card>
-            <p className="text-xs text-fg-dim mb-1">Disk</p>
-            <p className="text-xl font-bold text-orange">{stats.disk.percent}</p>
-            <p className="text-xs text-fg-dark mt-1">
-              {stats.disk.used} / {stats.disk.total}
-            </p>
-          </Card>
-          <Card>
-            <p className="text-xs text-fg-dim mb-1">Uptime</p>
-            <p className="text-xl font-bold text-green">
-              {formatUptime(stats.uptimeSeconds)}
-            </p>
-            <p className="text-xs text-fg-dark mt-1">since {stats.uptime}</p>
-          </Card>
-        </div>
-      )}
+      {/* System health gauges — always visible */}
+      <HealthGauges />
 
       {/* Tab panels */}
       {activeTab === "overview" && (
@@ -192,6 +161,9 @@ export function DashboardPage() {
               </div>
             )}
           </Card>
+
+          {/* Context window usage */}
+          <ContextWindowViz />
 
           {/* PM2 Processes */}
           <Card>

@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useChat } from "../../contexts/ChatContext.tsx";
+import { useTheme } from "../../contexts/ThemeContext.tsx";
 
 const NAV_ITEMS = [
   { to: "/", icon: "◆", label: "Dashboard" },
@@ -12,8 +13,13 @@ const NAV_ITEMS = [
   { to: "/sessions", icon: "◎", label: "Sessions" },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  onOpenPalette: () => void;
+}
+
+export function Sidebar({ onOpenPalette }: SidebarProps) {
   const { terminals, streamingCount } = useChat();
+  const { theme, toggle } = useTheme();
 
   return (
     <aside className="w-56 bg-bg-dark border-r border-border flex flex-col h-full shrink-0">
@@ -27,7 +33,20 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 p-2 space-y-0.5">
+      {/* Cmd+K search button */}
+      <div className="px-2 pt-2">
+        <button
+          type="button"
+          onClick={onOpenPalette}
+          className="w-full flex items-center gap-2 px-3 py-1.5 rounded-md border border-border text-fg-dim hover:text-fg hover:border-blue/40 transition-colors text-xs bg-bg-dark/50"
+        >
+          <span className="text-[10px]">⌘</span>
+          <span className="flex-1 text-left">Search…</span>
+          <kbd className="text-[9px] px-1 border border-border rounded">K</kbd>
+        </button>
+      </div>
+
+      <nav className="flex-1 p-2 space-y-0.5 mt-1">
         {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}
@@ -55,8 +74,16 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-border">
-        <p className="text-xs text-fg-dark text-center">dizzy@droplet</p>
+      <div className="p-3 border-t border-border flex items-center justify-between">
+        <p className="text-xs text-fg-dark">dizzy@droplet</p>
+        <button
+          type="button"
+          onClick={toggle}
+          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          className="text-xs text-fg-dim hover:text-fg transition-colors px-1.5 py-0.5 rounded hover:bg-bg-highlight"
+        >
+          {theme === "dark" ? "☀" : "◑"}
+        </button>
       </div>
     </aside>
   );

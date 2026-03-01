@@ -51,6 +51,43 @@ html, body, #root {
   background: var(--color-fg-dark);
 }
 
+/* ─── Light theme overrides ─────────────────────────────────────────────── */
+[data-theme="light"] {
+  --color-bg:           #e9ecf0;
+  --color-bg-dark:      #d5d8e0;
+  --color-bg-highlight: #f0f2f7;
+  --color-bg-surface:   #eaedf3;
+  --color-border:       #c0c4d4;
+  --color-fg:           #343a5e;
+  --color-fg-dim:       #7178a0;
+  --color-fg-dark:      #9ba0bb;
+
+  --color-blue:    #2e5de0;
+  --color-cyan:    #0a7bc4;
+  --color-green:   #3d8a2e;
+  --color-magenta: #7740c4;
+  --color-orange:  #c4600a;
+  --color-red:     #c41a3d;
+  --color-yellow:  #8a6900;
+  --color-teal:    #007a6a;
+}
+
+[data-theme="light"] html,
+[data-theme="light"] body,
+[data-theme="light"] #root {
+  background: var(--color-bg-dark);
+}
+
+/* ─── Toast slide-in animation ─────────────────────────────────────────── */
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.18s ease-out both;
+}
+
 /* SSE stream output */
 .stream-output {
   white-space: pre-wrap;

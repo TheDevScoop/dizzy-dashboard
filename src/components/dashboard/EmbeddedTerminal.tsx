@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { api } from "../../lib/api.ts";
 import { Card, CardHeader, CardTitle, Badge } from "../ui/index.ts";
+import { useToast } from "../../contexts/ToastContext.tsx";
 
 interface ExecResult {
   stdout: string;
@@ -42,6 +43,7 @@ export function EmbeddedTerminal() {
   const [cmdIndex, setCmdIndex] = useState(-1);
   const outputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -110,11 +112,12 @@ export function EmbeddedTerminal() {
     } catch (err: any) {
       entry.stderr = `Error: ${err.message}`;
       entry.exitCode = 1;
+      toast(err.message, "error");
     } finally {
       setRunning(false);
       setHistory((h) => [...h, entry]);
     }
-  }, [cwd]);
+  }, [cwd, toast]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
