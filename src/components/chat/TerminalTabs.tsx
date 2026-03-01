@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import type { Terminal } from "./types.ts";
-import { PROJECTS } from "./types.ts";
+import type { Terminal, ProjectEntry } from "./types.ts";
 import { api } from "../../lib/api.ts";
 import type { CreateTerminalOpts } from "../../hooks/useChatStream.ts";
 
@@ -25,6 +24,24 @@ interface ClaudeSession {
   isActive: boolean;
 }
 
+// Cycle through token colors for projects that don't have an assigned color
+const PROJECT_COLORS = [
+  "var(--color-blue)",
+  "var(--color-cyan)",
+  "var(--color-magenta)",
+  "var(--color-orange)",
+  "var(--color-green)",
+  "var(--color-yellow)",
+  "var(--color-teal)",
+  "var(--color-red)",
+];
+
+interface ServerProject {
+  name: string;
+  path: string;
+  description: string;
+}
+
 interface Props {
   terminals: Terminal[];
   activeId: string;
@@ -44,10 +61,26 @@ export function TerminalTabs({
   const [pickerMode, setPickerMode] = useState<"projects" | "agents" | "resume" | "custom">("projects");
   const [personas, setPersonas] = useState<AgentPersona[]>([]);
   const [sessions, setSessions] = useState<ClaudeSession[]>([]);
+  const [projects, setProjects] = useState<ProjectEntry[]>([]);
   const [customCwd, setCustomCwd] = useState("");
   const [customName, setCustomName] = useState("");
 
+  // Fetch projects from registry on first open
   useEffect(() => {
+    if (showPicker && projects.length === 0) {
+      api<ServerProject[]>("/projects")
+        .then((data) => {
+          setProjects(
+            data.map((p, i) => ({
+              name: p.name,
+              cwd: p.path,
+              color: PROJECT_COLORS[i % PROJECT_COLORS.length],
+              description: p.description,
+            }))
+          );
+        })
+        .catch(() => {});
+    }
     if (showPicker && pickerMode === "agents") {
       api<AgentPersona[]>("/agents")
         .then(setPersonas)
@@ -157,27 +190,32 @@ export function TerminalTabs({
               </div>
 
               {/* Projects */}
-              {pickerMode === "projects" &&
-                PROJECTS.map((p) => (
-                  <button
-                    key={p.name}
-                    type="button"
-                    onClick={() => {
-                      onCreate({ cwd: p.cwd, name: p.name, color: p.color });
-                      handleClose();
-                    }}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer text-fg-dim hover:text-fg hover:bg-bg-highlight"
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: p.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <span className="block">{p.name}</span>
-                      <span className="block text-[10px] text-fg-dark truncate">{p.cwd}</span>
-                    </div>
-                  </button>
-                ))}
+              {pickerMode === "projects" && (
+                projects.length === 0 ? (
+                  <p className="px-3 py-2 text-xs text-fg-dark">Loading projects…</p>
+                ) : (
+                  projects.map((p) => (
+                    <button
+                      key={p.name}
+                      type="button"
+                      onClick={() => {
+                        onCreate({ cwd: p.cwd, name: p.name, color: p.color });
+                        handleClose();
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer text-fg-dim hover:text-fg hover:bg-bg-highlight"
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: p.color }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="block">{p.name}</span>
+                        <span className="block text-[10px] text-fg-dark truncate">{p.cwd}</span>
+                      </div>
+                    </button>
+                  ))
+                )
+              )}
 
               {/* Agents */}
               {pickerMode === "agents" && (

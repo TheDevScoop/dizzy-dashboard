@@ -6,7 +6,6 @@ import type {
   ContentBlock,
   InboxItem,
 } from "../components/chat/types.ts";
-import { PROJECTS } from "../components/chat/types.ts";
 
 const STORAGE_KEY = "dizzy:terminals";
 const INBOX_KEY = "dizzy:inbox";
@@ -133,10 +132,8 @@ export function useChatStream() {
     (opts: CreateTerminalOpts) => {
       const id = makeId();
 
-      // Find matching project for color/name defaults
-      const project = PROJECTS.find((p) => p.cwd === opts.cwd);
-      const name = opts.name ?? project?.name ?? opts.cwd.split("/").pop() ?? "chat";
-      const color = opts.color ?? project?.color ?? COLORS[terminalCounter % COLORS.length];
+      const name = opts.name ?? opts.cwd.split("/").pop() ?? "chat";
+      const color = opts.color ?? COLORS[terminalCounter % COLORS.length];
 
       const terminal: Terminal = {
         id,

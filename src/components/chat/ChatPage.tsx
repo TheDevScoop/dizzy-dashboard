@@ -21,23 +21,21 @@ interface AISuggestion {
   reason: string;
 }
 
-// Map cwd to project name
-const PROJECT_PATHS: Record<string, string> = {
-  "/opt/apps/milady": "milady",
-  "/opt/apps/milady-workspace": "workspace",
-  "/opt/apps/milady-claude-plugin": "plugin",
-  "/opt/apps/polymarket-agents": "polymarket",
-  "/opt/apps/claude-agent-service": "agent-service",
-  "/root": "control",
-};
+interface ServerProject {
+  name: string;
+  path: string;
+  description: string;
+}
 
-function detectProject(cwd: string): string | null {
-  // Exact match first
-  if (PROJECT_PATHS[cwd]) return PROJECT_PATHS[cwd];
-  // Then check if cwd is a subdirectory of a project
-  for (const [projectPath, name] of Object.entries(PROJECT_PATHS)) {
-    if (projectPath !== "/root" && cwd.startsWith(projectPath + "/")) return name;
-  }
+function detectProject(cwd: string, projects: ServerProject[]): string | null {
+  // Exact match
+  const exact = projects.find((p) => p.path === cwd);
+  if (exact) return exact.name;
+  // Subdirectory match (longest path wins, skip /root to avoid false positives)
+  const sub = projects
+    .filter((p) => p.path !== "/root" && cwd.startsWith(p.path + "/"))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  if (sub) return sub.name;
   // /root fallback
   if (cwd.startsWith("/root")) return "control";
   return null;
@@ -65,9 +63,11 @@ export function ChatPage() {
   const [aiSuggestions, setAiSuggestions] = useState<AISuggestion[]>([]);
   const [suggestions, setSuggestions] = useState<SmartSuggestion[]>([]);
 
+  const { data: serverProjects } = useApi<ServerProject[]>("/projects");
+
   const detectedProject = useMemo(
-    () => activeTerminal ? detectProject(activeTerminal.cwd) : null,
-    [activeTerminal?.cwd],
+    () => activeTerminal ? detectProject(activeTerminal.cwd, serverProjects ?? []) : null,
+    [activeTerminal?.cwd, serverProjects],
   );
 
   // Fetch suggestions when terminal is empty and project is detected

@@ -50,14 +50,10 @@ export interface InboxItem {
   timestamp: number;
 }
 
-// Project configs for new terminal creation
-export const PROJECTS = [
-  { name: "milady", cwd: "/opt/apps/milady", color: "var(--color-blue)" },
-  { name: "workspace", cwd: "/opt/apps/milady-workspace", color: "var(--color-cyan)" },
-  { name: "plugin", cwd: "/opt/apps/milady-claude-plugin", color: "var(--color-magenta)" },
-  { name: "polymarket", cwd: "/opt/apps/polymarket-agents", color: "var(--color-orange)" },
-  { name: "agent-service", cwd: "/opt/apps/claude-agent-service", color: "var(--color-green)" },
-  { name: "control", cwd: "/root", color: "var(--color-yellow)" },
-] as const;
-
-export type ProjectName = (typeof PROJECTS)[number]["name"];
+// Project entry from the server registry
+export interface ProjectEntry {
+  name: string;
+  cwd: string;
+  color: string;
+  description?: string;
+}
