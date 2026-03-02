@@ -16,13 +16,14 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: macos-latest
             platform: macos
             arch: arm64
             artifact: Dizzy-macos-arm64
-          - os: macos-13
+          - os: macos-14
             platform: macos
             arch: x64
             artifact: Dizzy-macos-x64
