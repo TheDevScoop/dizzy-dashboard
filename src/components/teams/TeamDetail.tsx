@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApi } from "../../hooks/useApi.ts";
 import { api } from "../../lib/api.ts";
+import { useConfirm } from "../../contexts/ConfirmContext.tsx";
 import { Button, Spinner } from "../ui/index.ts";
 import { TeamMembers } from "./TeamMembers.tsx";
 import { TeamTaskList } from "./TeamTaskList.tsx";
@@ -18,9 +19,10 @@ export function TeamDetail({
 }) {
   const [tab, setTab] = useState<Tab>("Tasks");
   const { data: team, loading, refetch } = useApi<any>(`/teams/${teamName}`, 3000);
+  const confirm = useConfirm();
 
   const handleDelete = async () => {
-    if (!confirm(`Delete team "${teamName}"? This removes all team data and tasks.`)) return;
+    if (!await confirm({ message: `Delete team "${teamName}"? This removes all team data and tasks.`, variant: "danger", confirmLabel: "Delete" })) return;
     await api(`/teams/${teamName}`, { method: "DELETE" });
     onBack();
   };

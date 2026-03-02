@@ -169,7 +169,7 @@ export function VariablesTab() {
                     <div className="space-y-1">
                       {v.tasks.recent.map((t, i) => (
                         <div key={i} className="flex items-center gap-2 text-xs">
-                          <Badge variant={t.status === "error" ? "error" : t.status === "completed" ? "success" : "default"}>
+                          <Badge variant={t.status === "error" ? "danger" : t.status === "completed" ? "success" : "default"}>
                             {t.status}
                           </Badge>
                           <span className="text-fg-dark">{t.type}</span>

@@ -1,0 +1,57 @@
+# Dizzy Desktop — Electrobun App
+
+Native desktop client for the Dizzy Dashboard server control plane.
+
+## Architecture
+
+- **Main process** (`src/bun/index.ts`): Bun runtime via Electrobun. Manages windows, tray, menus, global shortcuts, URL scheme handler, updater, health checks, API key auth, clipboard, file dialogs.
+- **Main view** (`src/mainview/`): Native shell with two-step connect screen (server + optional API key auth), `<electrobun-webview>` for the dashboard, and about modal.
+- **Settings view** (`src/settings/`): Dedicated settings window (multi-window). Server URL, API key management, global shortcut recorder.
+- **RPC** (`src/shared/rpc-types.ts`): Two typed RPC schemas — DizzyRPC (main window) and SettingsRPC (settings window).
+
+## Electrobun Features Used
+
+- BrowserWindow (multi-window: main + settings)
+- BrowserView.defineRPC (typed bidirectional RPC)
+- <electrobun-webview> (native webview with partition isolation)
+- ApplicationMenu (full native menu with keyboard accelerators)
+- GlobalShortcut (configurable summon hotkey, default Cmd+Shift+D)
+- Tray (system tray with health status, quick nav, auth indicator)
+- Updater (silent auto-update check on startup)
+- Utils: showNotification, openExternal, openFileDialog, clipboardWriteText, clipboardReadText, quit
+- URL schemes (dizzy:// deep linking)
+- ASAR packaging (compressed app archive)
+- Draggable regions (CSS classes for hidden titlebar)
+- Config persistence (Utils.paths.userData)
+- Window state persistence (position, size)
+- Fullscreen toggle, always-on-top
+- before-quit graceful shutdown
+
+## Authentication
+
+Uses `claude setup-token` to generate an OAuth token from the user's Claude subscription.
+
+Flow:
+1. User runs `claude setup-token` in their terminal
+2. This triggers Claude Code's OAuth flow and outputs a token (sk-ant-oat01-...)
+3. User pastes the token into the Dizzy connect screen or settings
+4. Token is validated against Anthropic's API (Bearer auth + oauth beta header)
+5. Stored in local config at Utils.paths.userData/config.json
+6. Masked in UI (first 14 + last 4 chars shown)
+7. Sent as `Authorization: Bearer` header on proxied API requests
+
+## Key files
+
+- `electrobun.config.ts` — App config (name, identifier, views, URL schemes, ASAR)
+- `src/bun/index.ts` — Main process (450+ lines)
+- `src/shared/rpc-types.ts` — DizzyRPC + SettingsRPC type schemas
+- `src/mainview/` — App shell (connect screen, webview, about modal)
+- `src/settings/` — Settings window (server, auth, shortcut)
+
+## Commands
+
+- `bun start` or `electrobun dev` — Dev mode
+- `electrobun dev --watch` — With file watching
+- `electrobun build` — Build for current platform
+- `electrobun build --env stable` — Release build
+- `electrobun build --targets macos-arm64,macos-x64,win-x64,linux-x64` — Cross-platform

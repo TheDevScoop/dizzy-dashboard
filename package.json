@@ -5,7 +5,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "serve": "bun server/index.ts"
+    "serve": "bun server/index.ts",
+    "desktop": "cd desktop && electrobun dev",
+    "desktop:watch": "cd desktop && electrobun dev --watch",
+    "desktop:build": "cd desktop && electrobun build",
+    "desktop:release": "cd desktop && electrobun build --env stable"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.1",
@@ -21,6 +25,7 @@
   },
   "dependencies": {
     "hono": "^4.12.3",
+    "pg": "^8.19.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-router-dom": "^7.13.1"

@@ -5,6 +5,7 @@ import { useChat } from "../../contexts/ChatContext.tsx";
 import { Card, CardHeader, CardTitle, Badge, StatusDot, Button } from "../ui/index.ts";
 import { formatBytes } from "../../lib/format.ts";
 import { api } from "../../lib/api.ts";
+import { useConfirm } from "../../contexts/ConfirmContext.tsx";
 import { CostTracker } from "./CostTracker.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { FileExplorer } from "./FileExplorer.tsx";
@@ -37,6 +38,7 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const [pm2Loading, setPm2Loading] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DashTab>("overview");
+  const confirm = useConfirm();
 
   // Listen for command palette dash-tab events
   useEffect(() => {
@@ -242,7 +244,7 @@ export function DashboardPage() {
                             size="sm"
                             variant="danger"
                             onClick={async () => {
-                              if (!confirm(`Delete PM2 process "${p.name}"?`)) return;
+                              if (!await confirm({ message: `Delete PM2 process "${p.name}"?`, variant: "danger", confirmLabel: "Delete" })) return;
                               setPm2Loading(p.name);
                               await api(`/system/pm2/${p.name}`, { method: "DELETE" });
                               setPm2Loading(null);

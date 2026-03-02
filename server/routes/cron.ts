@@ -97,8 +97,12 @@ async function setCrontab(content: string): Promise<void> {
   const tmpFile = `/tmp/dizzy-crontab-${Date.now()}`;
   const { writeFile, unlink } = await import("fs/promises");
   await writeFile(tmpFile, content, "utf-8");
-  await execShell(`crontab ${tmpFile}`);
-  await unlink(tmpFile);
+  try {
+    const { exec: execArr } = await import("../lib/exec.ts");
+    await execArr(["crontab", tmpFile]);
+  } finally {
+    await unlink(tmpFile).catch(() => {});
+  }
 }
 
 const app = new Hono();
@@ -123,14 +127,21 @@ app.post("/", async (c) => {
 
   let command = body.command;
 
-  // For agent type, generate curl command
+  // For agent type, generate curl command using a payload file to avoid shell injection
   if (body.type === "agent" && body.prompt) {
     const payload = JSON.stringify({
       type: "coding",
       prompt: body.prompt,
       cwd: body.cwd || "/root",
     });
-    command = `curl -s -X POST http://localhost:3100/task -H 'Content-Type: application/json' -d '${payload}'`;
+    // Write payload to a persistent file, reference it from cron
+    const { writeFile: writePayload, mkdir: mkdirAsync } = await import("fs/promises");
+    const payloadDir = "/opt/apps/dizzy-dashboard/.cron-payloads";
+    await mkdirAsync(payloadDir, { recursive: true });
+    const payloadId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const payloadFile = `${payloadDir}/${payloadId}.json`;
+    await writePayload(payloadFile, payload, "utf-8");
+    command = `curl -s -X POST http://localhost:3100/task -H 'Content-Type: application/json' -d @${payloadFile}`;
   }
 
   const raw = await getCrontab();

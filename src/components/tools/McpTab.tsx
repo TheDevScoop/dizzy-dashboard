@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApi } from "../../hooks/useApi.ts";
 import { api } from "../../lib/api.ts";
+import { useConfirm } from "../../contexts/ConfirmContext.tsx";
 import { Card, Badge, Spinner, Button } from "../ui/index.ts";
 import { McpEditor } from "./McpEditor.tsx";
 import { GenerateButton } from "./GenerateButton.tsx";
@@ -17,6 +18,7 @@ export function McpTab() {
   const { data: servers, loading, refetch } = useApi<McpServer[]>("/mcp");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServer | null>(null);
+  const confirm = useConfirm();
 
   const handleEdit = (server: McpServer) => {
     setEditingServer(server);
@@ -29,7 +31,7 @@ export function McpTab() {
   };
 
   const handleDelete = async (name: string) => {
-    if (!confirm(`Remove MCP server "${name}"?`)) return;
+    if (!await confirm({ message: `Remove MCP server "${name}"?`, variant: "danger", confirmLabel: "Remove" })) return;
     try {
       await api(`/mcp/${name}`, { method: "DELETE" });
       refetch();

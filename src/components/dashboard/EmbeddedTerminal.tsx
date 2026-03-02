@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { api } from "../../lib/api.ts";
+import { useApi } from "../../hooks/useApi.ts";
 import { Card, CardHeader, CardTitle, Badge } from "../ui/index.ts";
 import { useToast } from "../../contexts/ToastContext.tsx";
 
@@ -21,20 +22,12 @@ interface HistoryEntry {
   timestamp: Date;
 }
 
-const PROJECTS = [
-  { name: "milady", path: "/opt/apps/milady" },
-  { name: "dashboard", path: "/opt/apps/dizzy-dashboard" },
-  { name: "agent-svc", path: "/opt/apps/dizzy-dashboard/agent-service" },
-  { name: "plugin", path: "/opt/apps/milady-claude-plugin" },
-  { name: "polymarket", path: "/opt/apps/polymarket-agents" },
-  { name: "root", path: "/root" },
-];
-
 const SHORTCUTS = ["ls", "git status", "git log --oneline -10", "pm2 list", "df -h", "free -h"];
 
 let nextId = 1;
 
 export function EmbeddedTerminal() {
+  const { data: projects } = useApi<{ name: string; path: string }[]>("/projects");
   const [cwd, setCwd] = useState("/opt/apps/milady");
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -151,7 +144,7 @@ export function EmbeddedTerminal() {
             )}
           </div>
           <div className="flex items-center gap-1">
-            {PROJECTS.map((p) => (
+            {projects?.map((p) => (
               <button
                 key={p.path}
                 type="button"

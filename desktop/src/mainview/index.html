@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dizzy — Control Plane</title>
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <!-- Titlebar -->
+  <div id="titlebar" class="electrobun-webkit-app-region-drag">
+    <div class="titlebar-left">
+      <span class="titlebar-icon">&#127744;</span>
+      <span class="titlebar-label">Dizzy</span>
+    </div>
+    <div class="titlebar-center">
+      <span id="titlebar-status" class="status-dot disconnected"></span>
+      <span id="titlebar-url" class="titlebar-url"></span>
+      <span id="titlebar-latency" class="titlebar-latency"></span>
+    </div>
+    <div class="titlebar-right electrobun-webkit-app-region-no-drag">
+      <span id="titlebar-auth" class="auth-badge" title="Not signed in">&#128274;</span>
+      <button id="btn-settings" class="titlebar-btn" title="Settings (Cmd+,)">&#9881;</button>
+    </div>
+  </div>
+
+  <!-- Connect screen -->
+  <div id="connect-screen">
+    <div class="connect-card">
+      <div class="connect-logo">&#127744;</div>
+      <h1>Dizzy</h1>
+      <p class="connect-subtitle">Control Plane</p>
+
+      <!-- Step 1: Server connection -->
+      <div id="step-server" class="connect-step active">
+        <div class="step-header">
+          <span class="step-number">1</span>
+          <span class="step-title">Connect to Server</span>
+        </div>
+        <div class="connect-form">
+          <label for="server-url">Server URL</label>
+          <div class="input-row">
+            <input id="server-url" type="url" placeholder="http://your-server:3200" spellcheck="false" />
+            <button id="btn-connect" class="btn-primary">Connect</button>
+          </div>
+          <p id="connect-error" class="field-error"></p>
+          <p id="connect-status" class="field-status"></p>
+        </div>
+      </div>
+
+      <!-- Step 2: Claude Code Token -->
+      <div id="step-auth" class="connect-step">
+        <div class="step-header">
+          <span class="step-number">2</span>
+          <span class="step-title">Sign In with Claude Code</span>
+          <span class="step-badge optional">Optional</span>
+        </div>
+        <div class="connect-form">
+          <p class="field-hint">
+            Run <code class="code-inline">claude setup-token</code> in your terminal, then paste the token below.
+            Uses your Claude subscription. <a href="#" id="link-docs">Learn more</a>
+          </p>
+          <label for="api-key">Claude Token</label>
+          <div class="input-row">
+            <input id="api-key" type="password" placeholder="sk-ant-oat01-..." spellcheck="false" />
+            <button id="btn-auth" class="btn-primary">Sign In</button>
+          </div>
+          <p id="auth-error" class="field-error"></p>
+          <p id="auth-status" class="field-status"></p>
+          <div class="step-actions">
+            <button id="btn-copy-cmd" class="btn-link">Copy command to clipboard</button>
+            <span class="step-divider">&middot;</span>
+            <button id="btn-skip-auth" class="btn-link">Skip for now</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="connect-footer">
+        <p>Dizzy Desktop v1.0.0 &middot; Built with Electrobun</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard content -->
+  <div id="dashboard-container" style="display: none;">
+    <electrobun-webview
+      id="dashboard-webview"
+      partition="persist:dashboard"
+    ></electrobun-webview>
+  </div>
+
+  <!-- About modal -->
+  <div id="about-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="connect-logo">&#127744;</div>
+      <h2>Dizzy Desktop</h2>
+      <p class="version">v1.0.0</p>
+      <div class="about-info">
+        <div class="about-row">
+          <span class="about-label">Server</span>
+          <span id="about-server" class="about-value mono"></span>
+        </div>
+        <div class="about-row">
+          <span class="about-label">Claude</span>
+          <span id="about-auth" class="about-value"></span>
+        </div>
+        <div class="about-row">
+          <span class="about-label">Platform</span>
+          <span id="about-platform" class="about-value mono"></span>
+        </div>
+      </div>
+      <p class="about-text muted">Native desktop client for the Dizzy Dashboard control plane.</p>
+      <p class="about-text muted">Built with Electrobun + Bun</p>
+      <div class="modal-actions">
+        <button id="btn-about-github" class="btn-secondary">GitHub</button>
+        <button id="btn-close-about" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -25,6 +25,20 @@ import gitRoutes from "./routes/git.ts";
 import filesRoutes from "./routes/files.ts";
 import terminalRoutes from "./routes/terminal.ts";
 import githubRoutes from "./routes/github.ts";
+import reviewRoutes from "./routes/review.ts";
+import contextRoutes from "./routes/context.ts";
+import notificationRoutes from "./routes/notifications.ts";
+import logRoutes from "./routes/logs.ts";
+import databaseRoutes from "./routes/database.ts";
+import dockerRoutes from "./routes/docker.ts";
+import deployRoutes from "./routes/deploys.ts";
+import nginxRoutes from "./routes/nginx.ts";
+import runsRoutes from "./routes/runs.ts";
+import traceRoutes from "./routes/traces.ts";
+import templateRoutes from "./routes/templates.ts";
+import webhookRoutes from "./routes/webhooks.ts";
+import analyticsRoutes from "./routes/analytics.ts";
+import pipelineRoutes from "./routes/pipelines.ts";
 import { migrateIfNeeded } from "./lib/registry.ts";
 
 // Ensure projects.json exists on first startup
@@ -60,6 +74,20 @@ app.route("/api/git", gitRoutes);
 app.route("/api/files", filesRoutes);
 app.route("/api/terminal", terminalRoutes);
 app.route("/api/github", githubRoutes);
+app.route("/api/review", reviewRoutes);
+app.route("/api/context", contextRoutes);
+app.route("/api/notifications", notificationRoutes);
+app.route("/api/logs", logRoutes);
+app.route("/api/database", databaseRoutes);
+app.route("/api/docker", dockerRoutes);
+app.route("/api/deploys", deployRoutes);
+app.route("/api/nginx", nginxRoutes);
+app.route("/api/runs", runsRoutes);
+app.route("/api/traces", traceRoutes);
+app.route("/api/templates", templateRoutes);
+app.route("/api/webhooks", webhookRoutes);
+app.route("/api/analytics", analyticsRoutes);
+app.route("/api/pipelines", pipelineRoutes);
 
 // Static assets
 app.use("/assets/*", serveStatic({ root: "./dist" }));

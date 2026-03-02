@@ -247,4 +247,66 @@ app.get("/", async (c) => {
   return c.json(result);
 });
 
+// GET /by-project — per-project token/cost breakdown
+app.get("/by-project", async (c) => {
+  const days = Number(c.req.query("days") ?? 7);
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - days);
+  const bufferCutoff = new Date(cutoff);
+  bufferCutoff.setDate(bufferCutoff.getDate() - 1);
+
+  const projectMap = new Map<string, {
+    project: string;
+    inputTokens: number;
+    outputTokens: number;
+    cost: number;
+    sessions: number;
+    messages: number;
+  }>();
+
+  try {
+    const projectDirs = await readdir(CLAUDE_PROJECTS_DIR);
+    for (const dir of projectDirs) {
+      const fullPath = path.join(CLAUDE_PROJECTS_DIR, dir);
+      const dirStat = await stat(fullPath);
+      if (!dirStat.isDirectory()) continue;
+
+      // Decode project dir name to something readable
+      const projectName = dir.replace(/^-/, "/").replace(/-/g, "/");
+
+      const files = await readdir(fullPath);
+      for (const file of files) {
+        if (!file.endsWith(".jsonl")) continue;
+        const filePath = path.join(fullPath, file);
+        try {
+          const fileStat = await stat(filePath);
+          if (fileStat.mtime < bufferCutoff) continue;
+
+          const usage = await parseSessionUsage(filePath);
+
+          if (!projectMap.has(dir)) {
+            projectMap.set(dir, {
+              project: projectName,
+              inputTokens: 0,
+              outputTokens: 0,
+              cost: 0,
+              sessions: 0,
+              messages: 0,
+            });
+          }
+          const p = projectMap.get(dir)!;
+          p.inputTokens += usage.inputTokens;
+          p.outputTokens += usage.outputTokens;
+          p.cost += usage.cost;
+          p.sessions++;
+          p.messages += usage.messages;
+        } catch { /* skip */ }
+      }
+    }
+  } catch { /* no projects dir */ }
+
+  const byProject = Array.from(projectMap.values()).sort((a, b) => b.cost - a.cost);
+  return c.json(byProject);
+});
+
 export default app;

@@ -18,14 +18,25 @@ interface CommandPaletteProps {
 }
 
 const NAV_COMMANDS = (navigate: ReturnType<typeof useNavigate>): Command[] => [
-  { id: "nav-dashboard", label: "Dashboard", icon: "◆", group: "Navigate", action: () => navigate("/"), keywords: ["home", "overview"] },
-  { id: "nav-projects",  label: "Projects",  icon: "◇", group: "Navigate", action: () => navigate("/projects") },
-  { id: "nav-tasks",     label: "Tasks",     icon: "▷", group: "Navigate", action: () => navigate("/tasks") },
-  { id: "nav-teams",     label: "Teams",     icon: "⬡", group: "Navigate", action: () => navigate("/teams") },
-  { id: "nav-chat",      label: "Chat",      icon: "◈", group: "Navigate", action: () => navigate("/chat") },
-  { id: "nav-tools",     label: "Tools",     icon: "⚙", group: "Navigate", action: () => navigate("/tools") },
-  { id: "nav-settings",  label: "Settings",  icon: "☰", group: "Navigate", action: () => navigate("/settings") },
-  { id: "nav-sessions",  label: "Sessions",  icon: "◎", group: "Navigate", action: () => navigate("/sessions") },
+  { id: "nav-dashboard",    label: "Dashboard",    icon: "◆", group: "Navigate", action: () => navigate("/"), keywords: ["home", "overview"] },
+  { id: "nav-projects",     label: "Projects",     icon: "◇", group: "Navigate", action: () => navigate("/projects") },
+  { id: "nav-tasks",        label: "Tasks",        icon: "▷", group: "Navigate", action: () => navigate("/tasks") },
+  { id: "nav-runs",         label: "Runs",         icon: "▶", group: "Navigate", action: () => navigate("/runs"), keywords: ["history", "agent", "jobs", "health"] },
+  { id: "nav-templates",    label: "Templates",    icon: "⊞", group: "Navigate", action: () => navigate("/templates"), keywords: ["template", "preset", "saved", "prompt"] },
+  { id: "nav-pipelines",    label: "Pipelines",    icon: "⟹", group: "Navigate", action: () => navigate("/pipelines"), keywords: ["workflow", "pipeline", "chain", "sequence"] },
+  { id: "nav-teams",        label: "Teams",        icon: "⬡", group: "Navigate", action: () => navigate("/teams") },
+  { id: "nav-chat",         label: "Chat",         icon: "◈", group: "Navigate", action: () => navigate("/chat") },
+  { id: "nav-analytics",    label: "Analytics",    icon: "◫", group: "Navigate", action: () => navigate("/analytics"), keywords: ["tokens", "cost", "budget", "usage"] },
+  { id: "nav-automations",  label: "Automations",  icon: "↻", group: "Navigate", action: () => navigate("/automations"), keywords: ["cron", "schedule", "jobs", "webhooks"] },
+  { id: "nav-sessions",     label: "Sessions",     icon: "◎", group: "Navigate", action: () => navigate("/sessions"), keywords: ["trace", "history"] },
+  { id: "nav-activity",     label: "Activity Feed", icon: "◉", group: "Navigate", action: () => navigate("/activity"), keywords: ["notifications", "feed", "events"] },
+  { id: "nav-logs",         label: "Log Viewer",   icon: "▤", group: "Navigate", action: () => navigate("/logs"), keywords: ["pm2", "nginx", "syslog", "tail"] },
+  { id: "nav-database",     label: "Database",     icon: "▦", group: "Navigate", action: () => navigate("/database"), keywords: ["postgres", "sql", "query", "tables"] },
+  { id: "nav-docker",       label: "Docker",       icon: "▣", group: "Navigate", action: () => navigate("/docker"), keywords: ["containers", "images", "compose"] },
+  { id: "nav-deploys",      label: "Deploys",      icon: "▲", group: "Navigate", action: () => navigate("/deploys"), keywords: ["deploy", "rollback", "release"] },
+  { id: "nav-nginx",        label: "Nginx",        icon: "▬", group: "Navigate", action: () => navigate("/nginx"), keywords: ["domains", "ssl", "proxy", "sites"] },
+  { id: "nav-tools",        label: "Tools",        icon: "⚙", group: "Navigate", action: () => navigate("/tools") },
+  { id: "nav-settings",     label: "Settings",     icon: "☰", group: "Navigate", action: () => navigate("/settings") },
 ];
 
 const DASH_TAB_COMMANDS = (navigate: ReturnType<typeof useNavigate>): Command[] => [
@@ -161,6 +172,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a command or search…"
+            aria-label="Search commands"
             className="flex-1 bg-transparent text-sm text-fg outline-none placeholder-fg-dark"
           />
           <kbd className="text-[10px] px-1.5 py-0.5 rounded border border-border text-fg-dark">esc</kbd>

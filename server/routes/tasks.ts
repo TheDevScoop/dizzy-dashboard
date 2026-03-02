@@ -3,6 +3,7 @@ import {
   extractProjectVariables,
   variablesToContext,
 } from "../lib/variables.ts";
+import { buildRetryPromptFromTask } from "../lib/retry.ts";
 
 const AGENT_SERVICE = "http://localhost:3100";
 
@@ -94,6 +95,28 @@ app.post("/enhance-prompt", async (c) => {
     body: JSON.stringify({ prompt, context }),
   });
   return c.json(await res.json(), res.status as any);
+});
+
+app.post("/:id/retry", async (c) => {
+  const id = c.req.param("id");
+  try {
+    const retry = await buildRetryPromptFromTask(id);
+    if (!retry) return c.json({ error: "Task not found" }, 404);
+
+    const res = await fetch(`${AGENT_SERVICE}/task`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: retry.type,
+        prompt: retry.prompt,
+        cwd: retry.cwd,
+        stream: true,
+      }),
+    });
+    return c.json(await res.json(), res.status as any);
+  } catch (err: any) {
+    return c.json({ error: err.message }, 500);
+  }
 });
 
 app.post("/:id/cancel", async (c) => {

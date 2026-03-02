@@ -115,9 +115,19 @@ function BarChart({ data }: { data: DailyStats[] }) {
   );
 }
 
+interface ProjectUsage {
+  project: string;
+  inputTokens: number;
+  outputTokens: number;
+  cost: number;
+  sessions: number;
+  messages: number;
+}
+
 export function CostTracker() {
   const [days, setDays] = useState(7);
   const { data, loading } = useApi<UsageData>(`/usage?days=${days}`, 60_000);
+  const { data: byProject } = useApi<ProjectUsage[]>(`/usage/by-project?days=${days}`, 60_000);
 
   return (
     <Card>
@@ -195,6 +205,37 @@ export function CostTracker() {
                       <div className="h-1 bg-bg-dark rounded-full overflow-hidden">
                         <div
                           className="h-full bg-blue/60 rounded-full transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Per-project breakdown */}
+          {byProject && byProject.length > 0 && (
+            <div>
+              <p className="text-[10px] text-fg-dim mb-2">By project</p>
+              <div className="space-y-1.5">
+                {byProject.map((p) => {
+                  const pct = data.totals.cost > 0 ? (p.cost / data.totals.cost) * 100 : 0;
+                  const name = p.project.split("/").filter(Boolean).pop() || p.project;
+                  return (
+                    <div key={p.project}>
+                      <div className="flex items-center justify-between mb-0.5">
+                        <span className="text-[10px] text-fg truncate max-w-[200px]">{name}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-fg-dim">{p.sessions} sess</span>
+                          <span className="text-[10px] text-fg-dim">{fmt(p.inputTokens + p.outputTokens)} tok</span>
+                          <span className="text-[10px] font-medium text-green">{fmtCost(p.cost)}</span>
+                        </div>
+                      </div>
+                      <div className="h-1 bg-bg-dark rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-magenta/60 rounded-full transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>

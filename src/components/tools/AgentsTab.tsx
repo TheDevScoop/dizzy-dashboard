@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApi } from "../../hooks/useApi.ts";
 import { api } from "../../lib/api.ts";
+import { useConfirm } from "../../contexts/ConfirmContext.tsx";
 import { Card, Badge, Spinner, Button } from "../ui/index.ts";
 import { AgentEditor } from "./AgentEditor.tsx";
 import { GenerateButton } from "./GenerateButton.tsx";
@@ -22,6 +23,7 @@ export function AgentsTab() {
   const { data: agents, loading, refetch } = useApi<Agent[]>("/agents");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
+  const confirm = useConfirm();
 
   const handleEdit = (agent: Agent) => {
     setEditingAgent(agent);
@@ -34,7 +36,7 @@ export function AgentsTab() {
   };
 
   const handleDelete = async (name: string) => {
-    if (!confirm(`Delete subagent "${name}"?`)) return;
+    if (!await confirm({ message: `Delete subagent "${name}"?`, variant: "danger", confirmLabel: "Delete" })) return;
     try {
       await api(`/agents/${name}`, { method: "DELETE" });
       refetch();

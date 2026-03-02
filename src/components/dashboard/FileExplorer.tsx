@@ -1,5 +1,7 @@
 import { useState, useCallback } from "react";
 import { api } from "../../lib/api.ts";
+import { useApi } from "../../hooks/useApi.ts";
+import { useToast } from "../../contexts/ToastContext.tsx";
 import { Card, CardHeader, CardTitle, Badge, Button } from "../ui/index.ts";
 
 interface FileEntry {
@@ -43,14 +45,6 @@ const EXT_COLORS: Record<string, string> = {
   ".yml": "text-orange",
 };
 
-const PROJECTS = [
-  { name: "milady", label: "milady" },
-  { name: "dashboard", label: "dashboard" },
-  { name: "agent-service", label: "agent-svc" },
-  { name: "plugin", label: "plugin" },
-  { name: "polymarket", label: "polymarket" },
-];
-
 function fileIcon(entry: FileEntry): string {
   if (entry.type === "dir") return "📁";
   const ext = entry.ext ?? "";
@@ -86,6 +80,7 @@ function FileViewer({ file, onClose }: { file: FileContent; onClose: () => void 
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close file viewer"
             className="text-fg-dim hover:text-fg transition-colors text-sm px-2 py-1 rounded hover:bg-bg-highlight"
           >
             ✕ close
@@ -114,6 +109,8 @@ function FileViewer({ file, onClose }: { file: FileContent; onClose: () => void 
 }
 
 export function FileExplorer() {
+  const { toast } = useToast();
+  const { data: projectList } = useApi<{ name: string }[]>("/projects");
   const [project, setProject] = useState("milady");
   const [currentPath, setCurrentPath] = useState("");
   const [listing, setListing] = useState<DirListing | null>(null);
@@ -129,7 +126,7 @@ export function FileExplorer() {
       setListing(data);
       setCurrentPath(relPath);
     } catch (err: any) {
-      console.error(err);
+      toast(err.message || "Failed to load directory", "error");
     } finally {
       setLoading(false);
     }
@@ -142,7 +139,7 @@ export function FileExplorer() {
       const data = await api<FileContent>(`/files/${proj}/content?path=${enc}`);
       setFileContent(data);
     } catch (err: any) {
-      alert(err.message);
+      toast(err.message || "Failed to load file", "error");
     } finally {
       setFileLoading(false);
     }
@@ -175,7 +172,7 @@ export function FileExplorer() {
         <div className="space-y-3">
           {/* Project selector */}
           <div className="flex flex-wrap gap-1">
-            {PROJECTS.map((p) => (
+            {projectList?.map((p) => (
               <button
                 key={p.name}
                 type="button"
@@ -186,7 +183,7 @@ export function FileExplorer() {
                     : "border-border text-fg-dim hover:border-teal/40 hover:text-fg"
                 }`}
               >
-                {p.label}
+                {p.name}
               </button>
             ))}
             {!listing && (

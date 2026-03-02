@@ -1,0 +1,17 @@
+{
+  "name": "dizzy-desktop",
+  "version": "1.0.0",
+  "description": "Dizzy Dashboard — Native Desktop Client",
+  "scripts": {
+    "start": "electrobun dev",
+    "dev": "electrobun dev --watch",
+    "build": "electrobun build",
+    "build:release": "electrobun build --env stable"
+  },
+  "dependencies": {
+    "electrobun": "latest"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

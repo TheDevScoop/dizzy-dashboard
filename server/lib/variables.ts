@@ -352,7 +352,7 @@ export interface AISuggestion {
   reason: string;
 }
 
-async function getLocalChanges(projectPath: string): Promise<string> {
+export async function getLocalChanges(projectPath: string): Promise<string> {
   try {
     const [log, diff, status] = await Promise.all([
       execShell(`git -C ${projectPath} log --oneline -10 2>/dev/null`),
@@ -369,7 +369,7 @@ async function getLocalChanges(projectPath: string): Promise<string> {
   }
 }
 
-async function getGitHubActivity(projectPath: string): Promise<string> {
+export async function getGitHubActivity(projectPath: string): Promise<string> {
   try {
     // Detect the GitHub remote (prefer 'dizzy', fall back to 'origin')
     let remote = "";

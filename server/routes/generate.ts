@@ -117,8 +117,8 @@ app.post("/persona", async (c) => {
   try {
     const files = await readdir(AGENTS_DIR);
     existingPersonas = files
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => f.replace(".json", ""));
+      .filter((f) => f.endsWith(".md"))
+      .map((f) => f.replace(".md", ""));
   } catch {}
 
   const projectContext = await getProjectContext(project);

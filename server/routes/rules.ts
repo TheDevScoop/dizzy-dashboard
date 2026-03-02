@@ -3,6 +3,7 @@ import { readFile, writeFile, readdir, unlink, mkdir } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
 import { CLAUDE_DIR } from "../lib/config-paths.ts";
+import { getProjects } from "../lib/registry.ts";
 
 // User-level rules: ~/.claude/rules/*.md
 // Project-level rules: {project}/.claude/rules/*.md
@@ -64,15 +65,8 @@ app.get("/", async (c) => {
   // User-level rules
   rules.push(...await scanRulesDir(USER_RULES_DIR, "user"));
 
-  // Project-level rules (scan known project directories)
-  const projects = [
-    { name: "milady", path: "/opt/apps/milady" },
-    { name: "workspace", path: "/opt/apps/milady-workspace" },
-    { name: "plugin", path: "/opt/apps/milady-claude-plugin" },
-    { name: "polymarket", path: "/opt/apps/polymarket-agents" },
-    { name: "agent-service", path: "/opt/apps/claude-agent-service" },
-    { name: "control", path: "/root" },
-  ];
+  // Project-level rules (scan registered projects)
+  const projects = getProjects();
 
   for (const proj of projects) {
     const rulesDir = path.join(proj.path, ".claude", "rules");
@@ -98,15 +92,8 @@ app.post("/", async (c) => {
   if (body.scope === "user") {
     dir = USER_RULES_DIR;
   } else {
-    const projects: Record<string, string> = {
-      milady: "/opt/apps/milady",
-      workspace: "/opt/apps/milady-workspace",
-      plugin: "/opt/apps/milady-claude-plugin",
-      polymarket: "/opt/apps/polymarket-agents",
-      "agent-service": "/opt/apps/claude-agent-service",
-      control: "/root",
-    };
-    const projPath = projects[body.project ?? ""];
+    const projMap = Object.fromEntries(getProjects().map((p) => [p.name, p.path]));
+    const projPath = projMap[body.project ?? ""];
     if (!projPath) return c.json({ error: "Invalid project" }, 400);
     dir = path.join(projPath, ".claude", "rules");
   }
@@ -142,15 +129,8 @@ app.put("/:scope/:name", async (c) => {
   if (scope === "user") {
     dir = USER_RULES_DIR;
   } else {
-    const projects: Record<string, string> = {
-      milady: "/opt/apps/milady",
-      workspace: "/opt/apps/milady-workspace",
-      plugin: "/opt/apps/milady-claude-plugin",
-      polymarket: "/opt/apps/polymarket-agents",
-      "agent-service": "/opt/apps/claude-agent-service",
-      control: "/root",
-    };
-    const projPath = projects[body.project ?? ""];
+    const projMap = Object.fromEntries(getProjects().map((p) => [p.name, p.path]));
+    const projPath = projMap[body.project ?? ""];
     if (!projPath) return c.json({ error: "Invalid project" }, 400);
     dir = path.join(projPath, ".claude", "rules");
   }
@@ -182,15 +162,8 @@ app.delete("/:scope/:name", async (c) => {
   if (scope === "user") {
     dir = USER_RULES_DIR;
   } else {
-    const projects: Record<string, string> = {
-      milady: "/opt/apps/milady",
-      workspace: "/opt/apps/milady-workspace",
-      plugin: "/opt/apps/milady-claude-plugin",
-      polymarket: "/opt/apps/polymarket-agents",
-      "agent-service": "/opt/apps/claude-agent-service",
-      control: "/root",
-    };
-    const projPath = projects[project ?? ""];
+    const projMap = Object.fromEntries(getProjects().map((p) => [p.name, p.path]));
+    const projPath = projMap[project ?? ""];
     if (!projPath) return c.json({ error: "Invalid project" }, 400);
     dir = path.join(projPath, ".claude", "rules");
   }

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dizzy — Settings</title>
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <div class="settings-container">
+    <h1>Settings</h1>
+
+    <!-- Server -->
+    <section class="settings-section">
+      <h2>Server Connection</h2>
+      <div class="field">
+        <label for="server-url">Server URL</label>
+        <div class="input-row">
+          <input id="server-url" type="url" placeholder="http://your-server:3200" spellcheck="false" />
+          <button id="btn-test" class="btn-sm">Test</button>
+          <button id="btn-save-url" class="btn-sm btn-primary-sm">Save</button>
+        </div>
+        <p id="url-status" class="field-msg"></p>
+      </div>
+    </section>
+
+    <!-- Authentication -->
+    <section class="settings-section">
+      <h2>Claude Code Authentication</h2>
+      <p class="section-desc">
+        Run <code>claude setup-token</code> in your terminal and paste the token.
+        <a href="#" id="link-docs">Learn more</a>
+      </p>
+      <div id="auth-display" style="display: none;">
+        <div class="auth-card">
+          <span class="auth-icon">&#128275;</span>
+          <div class="auth-info">
+            <span id="auth-account" class="auth-account"></span>
+            <span id="auth-key-preview" class="auth-key-preview"></span>
+          </div>
+          <button id="btn-signout" class="btn-sm btn-danger-sm">Sign Out</button>
+        </div>
+      </div>
+      <div id="auth-form">
+        <div class="field">
+          <label for="api-key">Claude Token</label>
+          <div class="input-row">
+            <input id="api-key" type="password" placeholder="sk-ant-oat01-..." spellcheck="false" />
+            <button id="btn-validate" class="btn-sm btn-primary-sm">Sign In</button>
+          </div>
+          <p id="key-status" class="field-msg"></p>
+          <button id="btn-copy-cmd" class="btn-copy">Copy <code>claude setup-token</code> to clipboard</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Global Shortcut -->
+    <section class="settings-section">
+      <h2>Global Shortcut</h2>
+      <p class="section-desc">Press this shortcut anywhere to bring Dizzy to focus.</p>
+      <div class="field">
+        <label for="shortcut">Shortcut</label>
+        <div class="input-row">
+          <input id="shortcut" type="text" spellcheck="false" readonly />
+          <button id="btn-save-shortcut" class="btn-sm btn-primary-sm">Save</button>
+        </div>
+        <p id="shortcut-status" class="field-msg"></p>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="settings-section last">
+      <p class="about-line">Dizzy Desktop v1.0.0 &middot; Built with Electrobun + Bun</p>
+    </section>
+  </div>
+</body>
+</html>

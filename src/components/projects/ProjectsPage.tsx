@@ -3,6 +3,8 @@ import { useApi } from "../../hooks/useApi.ts";
 import { Card, CardHeader, CardTitle, Badge, Button, Spinner, Input, Modal } from "../ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { GitHubTab } from "./GitHubTab.tsx";
+import { ReviewTab } from "./ReviewTab.tsx";
+import { ContextTab } from "./ContextTab.tsx";
 
 interface ProjectInfo {
   name: string;
@@ -17,7 +19,7 @@ interface ProjectInfo {
   } | null;
 }
 
-type Tab = "projects" | "github";
+type Tab = "projects" | "github" | "review" | "context";
 
 export function ProjectsPage() {
   const { data: projects, loading, refetch } = useApi<ProjectInfo[]>("/projects", 10000);
@@ -126,27 +128,24 @@ export function ProjectsPage() {
     <div className="space-y-6 max-w-6xl">
       {/* Header with tabs */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => setActiveTab("projects")}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
-              activeTab === "projects"
-                ? "bg-magenta/15 text-magenta"
-                : "text-fg-dim hover:text-fg"
-            }`}
-          >
-            Projects
-          </button>
-          <button
-            onClick={() => setActiveTab("github")}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
-              activeTab === "github"
-                ? "bg-magenta/15 text-magenta"
-                : "text-fg-dim hover:text-fg"
-            }`}
-          >
-            GitHub
-          </button>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-bold text-fg">Projects</h2>
+          <div className="flex items-center gap-1">
+            {(["projects", "github", "review", "context"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setActiveTab(t)}
+                className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+                  activeTab === t
+                    ? "border-blue/60 bg-blue/10 text-blue"
+                    : "border-border text-fg-dim hover:border-blue/30 hover:text-fg"
+                }`}
+              >
+                {t.charAt(0).toUpperCase() + t.slice(1)}
+              </button>
+            ))}
+          </div>
         </div>
 
         {activeTab === "projects" && (
@@ -160,7 +159,7 @@ export function ProjectsPage() {
       {activeTab === "projects" && (
         <div className="grid grid-cols-2 gap-4">
           {projects?.map((p) => (
-            <Card key={p.name}>
+            <Card key={p.name} className="group">
               <CardHeader>
                 <div>
                   <CardTitle>{p.name}</CardTitle>
@@ -244,6 +243,12 @@ export function ProjectsPage() {
       {activeTab === "github" && (
         <GitHubTab onClone={(url, name, desc) => openCloneModal(url, name, desc)} />
       )}
+
+      {/* Review tab */}
+      {activeTab === "review" && <ReviewTab />}
+
+      {/* Context tab */}
+      {activeTab === "context" && <ContextTab />}
 
       {/* CLAUDE.md Editor Modal */}
       {editing && (

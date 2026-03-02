@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { useApi } from "../../hooks/useApi.ts";
 import { api } from "../../lib/api.ts";
+import { useConfirm } from "../../contexts/ConfirmContext.tsx";
 import { Card, Badge, Spinner, Button, Modal, Input, Select, CodeEditor } from "../ui/index.ts";
+
+interface ProjectInfo {
+  name: string;
+  path: string;
+}
 
 interface Rule {
   scope: "user" | "project";
@@ -12,10 +18,10 @@ interface Rule {
   filePath: string;
 }
 
-const PROJECTS = ["control", "milady", "workspace", "plugin", "polymarket", "agent-service"];
-
 export function RulesTab() {
   const { data: rules, loading, refetch } = useApi<Rule[]>("/rules");
+  const { data: projectList } = useApi<ProjectInfo[]>("/projects");
+  const confirm = useConfirm();
   const [editorOpen, setEditorOpen] = useState(false);
   const [scope, setScope] = useState<"user" | "project">("user");
   const [project, setProject] = useState("control");
@@ -66,7 +72,7 @@ export function RulesTab() {
   };
 
   const handleDelete = async (rule: Rule) => {
-    if (!confirm(`Delete rule "${rule.name}"?`)) return;
+    if (!await confirm({ message: `Delete rule "${rule.name}"?`, variant: "danger", confirmLabel: "Delete" })) return;
     const qs = rule.project ? `?project=${rule.project}` : "";
     try {
       await api(`/rules/${rule.scope}/${rule.name}${qs}`, { method: "DELETE" });
@@ -178,7 +184,7 @@ export function RulesTab() {
               <div>
                 <label className="block text-xs font-medium text-fg-dim mb-1.5">Project</label>
                 <Select value={project} onChange={(e: any) => setProject(e.target.value)}>
-                  {PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
+                  {(projectList ?? []).map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
                 </Select>
               </div>
             )}

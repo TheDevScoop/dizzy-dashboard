@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { readFile, writeFile, readdir, mkdir } from "fs/promises";
+import { readFile, writeFile, readdir, mkdir, unlink, rm } from "fs/promises";
 import path from "path";
 import { CLAUDE_DIR, BACKUPS_DIR } from "../lib/config-paths.ts";
 
@@ -127,6 +127,63 @@ app.post("/:project", async (c) => {
   const filePath = path.join(memDir, filename);
   await writeFile(filePath, body.content ?? "", "utf-8");
   return c.json({ ok: true, file: filename }, 201);
+});
+
+// Delete a single memory file (with backup)
+app.delete("/:project/:file", async (c) => {
+  const project = c.req.param("project");
+  const file = c.req.param("file");
+  if (!file.endsWith(".md") || file.includes("/") || file.includes("..")) {
+    return c.json({ error: "Invalid file" }, 400);
+  }
+
+  const filePath = path.join(PROJECTS_DIR, project, "memory", file);
+
+  // Backup before deleting
+  try {
+    const existing = await readFile(filePath, "utf-8");
+    await mkdir(BACKUPS_DIR, { recursive: true });
+    const ts = new Date().toISOString().replace(/[:.]/g, "-");
+    await writeFile(
+      path.join(BACKUPS_DIR, `${file}.${project}.${ts}.deleted.bak`),
+      existing
+    );
+  } catch {
+    return c.json({ error: "Not found" }, 404);
+  }
+
+  await unlink(filePath);
+  return c.json({ ok: true });
+});
+
+// Clear all memory files for a project (with backup)
+app.delete("/:project", async (c) => {
+  const project = c.req.param("project");
+  if (project.includes("/") || project.includes("..")) {
+    return c.json({ error: "Invalid project" }, 400);
+  }
+
+  const memDir = path.join(PROJECTS_DIR, project, "memory");
+
+  // Backup each file before clearing
+  try {
+    const files = await readdir(memDir, { withFileTypes: true });
+    await mkdir(BACKUPS_DIR, { recursive: true });
+    const ts = new Date().toISOString().replace(/[:.]/g, "-");
+    for (const f of files) {
+      if (!f.isFile() || !f.name.endsWith(".md")) continue;
+      const content = await readFile(path.join(memDir, f.name), "utf-8");
+      await writeFile(
+        path.join(BACKUPS_DIR, `${f.name}.${project}.${ts}.cleared.bak`),
+        content
+      );
+    }
+  } catch {
+    return c.json({ error: "No memory directory found" }, 404);
+  }
+
+  await rm(memDir, { recursive: true, force: true });
+  return c.json({ ok: true });
 });
 
 export default app;

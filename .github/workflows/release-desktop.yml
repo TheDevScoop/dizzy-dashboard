@@ -1,0 +1,155 @@
+name: Release Desktop App
+
+on:
+  push:
+    tags:
+      - 'desktop-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g. 1.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos
+            arch: arm64
+            artifact: Dizzy-macos-arm64
+          - os: macos-13
+            platform: macos
+            arch: x64
+            artifact: Dizzy-macos-x64
+          - os: ubuntu-latest
+            platform: linux
+            arch: x64
+            artifact: Dizzy-linux-x64
+          - os: windows-latest
+            platform: windows
+            arch: x64
+            artifact: Dizzy-windows-x64
+
+    runs-on: ${{ matrix.os }}
+    name: Build ${{ matrix.platform }}-${{ matrix.arch }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: bun install
+
+      - name: Build desktop app
+        working-directory: desktop
+        run: npx electrobun build --env stable
+
+      - name: Package artifact (Linux)
+        if: matrix.platform == 'linux'
+        working-directory: desktop
+        run: |
+          cd build
+          BUILD_DIR=$(ls -d */ | head -1)
+          tar -czf ${{ matrix.artifact }}.tar.gz -C "$BUILD_DIR" .
+
+      - name: Package artifact (macOS)
+        if: matrix.platform == 'macos'
+        working-directory: desktop
+        run: |
+          cd build
+          BUILD_DIR=$(ls -d */ | head -1)
+          APP_DIR=$(find "$BUILD_DIR" -name "*.app" -maxdepth 2 | head -1 || echo "$BUILD_DIR")
+          if [ -d "$APP_DIR" ]; then
+            tar -czf ${{ matrix.artifact }}.tar.gz -C "$(dirname "$APP_DIR")" "$(basename "$APP_DIR")"
+          else
+            tar -czf ${{ matrix.artifact }}.tar.gz -C "$BUILD_DIR" .
+          fi
+
+      - name: Package artifact (Windows)
+        if: matrix.platform == 'windows'
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          cd build
+          $buildDir = Get-ChildItem -Directory | Select-Object -First 1
+          Compress-Archive -Path "$($buildDir.FullName)\*" -DestinationPath "${{ matrix.artifact }}.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            desktop/build/${{ matrix.artifact }}.tar.gz
+            desktop/build/${{ matrix.artifact }}.zip
+          if-no-files-found: warn
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    name: Create Release
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF#refs/tags/desktop-v}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v${{ steps.version.outputs.version }}
+          name: "Dizzy Desktop v${{ steps.version.outputs.version }}"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## Dizzy Desktop v${{ steps.version.outputs.version }}
+
+            Native desktop client for the Dizzy Dashboard control plane.
+
+            ### Download
+
+            | Platform | Architecture | File |
+            |----------|-------------|------|
+            | macOS | Apple Silicon (M1/M2/M3) | `Dizzy-macos-arm64.tar.gz` |
+            | macOS | Intel | `Dizzy-macos-x64.tar.gz` |
+            | Linux | x64 | `Dizzy-linux-x64.tar.gz` |
+            | Windows | x64 | `Dizzy-windows-x64.zip` |
+
+            ### Getting Started
+
+            1. Download the file for your platform
+            2. Extract and run the Dizzy app
+            3. Enter your Dizzy Dashboard server URL
+            4. (Optional) Run `claude setup-token` in your terminal and paste the token to sign in
+
+            ### What's Included
+
+            - Native window with system tray, application menu, and global shortcuts
+            - Claude Code authentication via `claude setup-token`
+            - Auto-update support
+            - `dizzy://` deep linking
+          files: |
+            artifacts/**/*.tar.gz
+            artifacts/**/*.zip

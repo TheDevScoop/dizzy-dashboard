@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useApi } from "../../hooks/useApi.ts";
 import { api } from "../../lib/api.ts";
+import { useToast } from "../../contexts/ToastContext.tsx";
+import { useConfirm } from "../../contexts/ConfirmContext.tsx";
 import { Badge, Spinner, Button, ToggleSwitch } from "../ui/index.ts";
 import { HookEditor } from "./HookEditor.tsx";
 import { GenerateButton } from "./GenerateButton.tsx";
@@ -25,6 +27,8 @@ export function HooksTab() {
   const { data: hooks, loading, refetch } = useApi<Hook[]>("/hooks");
   const [editorOpen, setEditorOpen] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
+  const { toast } = useToast();
+  const confirm = useConfirm();
 
   const handleToggle = async (hook: Hook) => {
     setToggling(hook.name);
@@ -40,12 +44,12 @@ export function HooksTab() {
   };
 
   const handleDelete = async (name: string) => {
-    if (!confirm(`Delete hook "${name}"? (Only custom hooks can be deleted)`)) return;
+    if (!await confirm({ message: `Delete hook "${name}"? Only custom hooks can be deleted.`, variant: "danger", confirmLabel: "Delete" })) return;
     try {
       await api(`/hooks/${encodeURIComponent(name)}`, { method: "DELETE" });
       refetch();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Cannot delete this hook");
+      toast(err instanceof Error ? err.message : "Cannot delete this hook", "error");
     }
   };
 

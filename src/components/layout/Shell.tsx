@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./Sidebar.tsx";
 import { CommandPalette } from "../ui/CommandPalette.tsx";
 import { ToastContainer } from "../ui/Toast.tsx";
 
 export function Shell() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isChat = pathname === "/chat";
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -20,6 +21,21 @@ export function Shell() {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
+
+  // Listen for postMessage from Electrobun desktop shell
+  useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      if (e.data?.source !== "dizzy-desktop") return;
+      const { type, data } = e.data;
+      if (type === "navigate" && typeof data === "string") {
+        navigate(data);
+      } else if (type === "open-command-palette") {
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
+  }, [navigate]);
 
   return (
     <div className="flex h-full">

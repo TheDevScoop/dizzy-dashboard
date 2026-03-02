@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApi } from "../../hooks/useApi.ts";
 import { api } from "../../lib/api.ts";
+import { useConfirm } from "../../contexts/ConfirmContext.tsx";
 import { Card, Badge, Spinner, Button } from "../ui/index.ts";
 import { SkillEditor } from "./SkillEditor.tsx";
 import { GenerateButton } from "./GenerateButton.tsx";
@@ -16,6 +17,7 @@ export function SkillsTab() {
   const { data: skills, loading, refetch } = useApi<Skill[]>("/skills");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
+  const confirm = useConfirm();
 
   const handleEdit = (skill: Skill) => {
     setEditingSkill(skill);
@@ -28,7 +30,7 @@ export function SkillsTab() {
   };
 
   const handleDelete = async (name: string) => {
-    if (!confirm(`Delete skill "${name}"?`)) return;
+    if (!await confirm({ message: `Delete skill "${name}"?`, variant: "danger", confirmLabel: "Delete" })) return;
     try {
       await api(`/skills/${name}`, { method: "DELETE" });
       refetch();

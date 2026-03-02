@@ -6,11 +6,22 @@ const NAV_ITEMS = [
   { to: "/", icon: "◆", label: "Dashboard" },
   { to: "/projects", icon: "◇", label: "Projects" },
   { to: "/tasks", icon: "▷", label: "Tasks" },
+  { to: "/runs", icon: "▶", label: "Runs" },
+  { to: "/templates", icon: "⊞", label: "Templates" },
+  { to: "/pipelines", icon: "⟹", label: "Pipelines" },
   { to: "/teams", icon: "⬡", label: "Teams" },
   { to: "/chat", icon: "◈", label: "Chat" },
+  { to: "/analytics", icon: "◫", label: "Analytics" },
+  { to: "/automations", icon: "↻", label: "Automations" },
+  { to: "/sessions", icon: "◎", label: "Sessions" },
+  { to: "/activity", icon: "◉", label: "Activity" },
+  { to: "/logs", icon: "▤", label: "Logs" },
+  { to: "/database", icon: "▦", label: "Database" },
+  { to: "/docker", icon: "▣", label: "Docker" },
+  { to: "/deploys", icon: "▲", label: "Deploys" },
+  { to: "/nginx", icon: "▬", label: "Nginx" },
   { to: "/tools", icon: "⚙", label: "Tools" },
   { to: "/settings", icon: "☰", label: "Settings" },
-  { to: "/sessions", icon: "◎", label: "Sessions" },
 ];
 
 interface SidebarProps {
@@ -38,6 +49,7 @@ export function Sidebar({ onOpenPalette }: SidebarProps) {
         <button
           type="button"
           onClick={onOpenPalette}
+          aria-label="Open command palette"
           className="w-full flex items-center gap-2 px-3 py-1.5 rounded-md border border-border text-fg-dim hover:text-fg hover:border-blue/40 transition-colors text-xs bg-bg-dark/50"
         >
           <span className="text-[10px]">⌘</span>
@@ -80,6 +92,7 @@ export function Sidebar({ onOpenPalette }: SidebarProps) {
           type="button"
           onClick={toggle}
           title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
           className="text-xs text-fg-dim hover:text-fg transition-colors px-1.5 py-0.5 rounded hover:bg-bg-highlight"
         >
           {theme === "dark" ? "☀" : "◑"}

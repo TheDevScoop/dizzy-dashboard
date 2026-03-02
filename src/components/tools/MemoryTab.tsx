@@ -25,6 +25,7 @@ export function MemoryTab() {
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<{ project: string; file?: string } | null>(null);
 
   const openEditor = async (project: string, file: string) => {
     setLoadingContent(true);
@@ -63,6 +64,28 @@ export function MemoryTab() {
       });
       setCreating(null);
       setNewName("");
+      refetch();
+    } catch {}
+  };
+
+  const deleteFile = async (project: string, file: string) => {
+    try {
+      await api(`/memory/${project}/${file}`, { method: "DELETE" });
+      setConfirmDelete(null);
+      if (editing?.project === project && editing?.file === file) {
+        setEditing(null);
+      }
+      refetch();
+    } catch {}
+  };
+
+  const clearProject = async (project: string) => {
+    try {
+      await api(`/memory/${project}`, { method: "DELETE" });
+      setConfirmDelete(null);
+      if (editing?.project === project) {
+        setEditing(null);
+      }
       refetch();
     } catch {}
   };
@@ -115,9 +138,19 @@ export function MemoryTab() {
                   <Button size="sm" variant="ghost" onClick={() => setCreating(null)}>×</Button>
                 </div>
               ) : (
-                <Button size="sm" variant="ghost" onClick={() => setCreating(proj.project)}>
-                  + Topic
-                </Button>
+                <>
+                  <Button size="sm" variant="ghost" onClick={() => setCreating(proj.project)}>
+                    + Topic
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-fg-dark hover:!text-red"
+                    onClick={() => setConfirmDelete({ project: proj.project })}
+                  >
+                    Clear All
+                  </Button>
+                </>
               )}
             </div>
           </div>
@@ -125,7 +158,7 @@ export function MemoryTab() {
             {proj.files.map((f) => (
               <Card
                 key={f.name}
-                className="cursor-pointer hover:border-blue/50 transition-colors"
+                className="group cursor-pointer hover:border-blue/50 transition-colors"
                 onClick={() => openEditor(f.project, f.name)}
               >
                 <div className="flex items-center gap-2 mb-1">
@@ -133,6 +166,16 @@ export function MemoryTab() {
                     {f.name}
                   </span>
                   {f.isIndex && <Badge variant="info">index</Badge>}
+                  <button
+                    className="opacity-0 group-hover:opacity-100 text-fg-dark hover:text-red text-xs transition-opacity cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmDelete({ project: f.project, file: f.name });
+                    }}
+                    title="Delete file"
+                  >
+                    ×
+                  </button>
                 </div>
                 <span className="text-[10px] text-fg-dark">{formatSize(f.size)}</span>
               </Card>
@@ -156,16 +199,59 @@ export function MemoryTab() {
               onChange={(e) => setContent(e.target.value)}
               className="min-h-[400px]"
             />
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setEditing(null)}>
-                Cancel
+            <div className="flex justify-between">
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => editing && setConfirmDelete({ project: editing.project, file: editing.file })}
+              >
+                Delete File
               </Button>
-              <Button onClick={saveContent} disabled={saving}>
-                {saving ? "Saving..." : "Save"}
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="ghost" onClick={() => setEditing(null)}>
+                  Cancel
+                </Button>
+                <Button onClick={saveContent} disabled={saving}>
+                  {saving ? "Saving..." : "Save"}
+                </Button>
+              </div>
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Delete confirmation modal */}
+      <Modal
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title={confirmDelete?.file ? "Delete Memory File" : "Clear All Memory"}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-fg-dim">
+            {confirmDelete?.file
+              ? <>Are you sure you want to delete <span className="font-mono text-fg">{confirmDelete.file}</span> from <span className="font-mono text-fg">{confirmDelete.project}</span>?</>
+              : <>Are you sure you want to clear all memory files for <span className="font-mono text-fg">{confirmDelete?.project}</span>?</>
+            }
+          </p>
+          <p className="text-xs text-fg-dark">A backup will be saved before deletion.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>Cancel</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (!confirmDelete) return;
+                if (confirmDelete.file) {
+                  deleteFile(confirmDelete.project, confirmDelete.file);
+                } else {
+                  clearProject(confirmDelete.project);
+                }
+              }}
+            >
+              {confirmDelete?.file ? "Delete" : "Clear All"}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

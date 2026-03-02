@@ -35,3 +35,11 @@ ecosystem.config.js
 
 # bun
 bun.lock
+
+# electrobun desktop builds
+desktop/build
+desktop/node_modules
+desktop/bun.lock
+
+# data directory (runtime)
+data/

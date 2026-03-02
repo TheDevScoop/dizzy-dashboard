@@ -1,23 +1,16 @@
 import { Hono } from "hono";
 import { readFile, readdir, stat } from "fs/promises";
-import { SESSIONS_DIR } from "../lib/config-paths.ts";
 import path from "path";
+import { getProjects } from "../lib/registry.ts";
 
 const app = new Hono();
 
 async function findSessionDirs(): Promise<string[]> {
-  // Sessions might be in multiple project dirs
-  const baseDirs = [
-    "/opt/apps/milady/.dizzy/sessions",
-    "/opt/apps/milady-workspace/.dizzy/sessions",
-    "/opt/apps/milady-claude-plugin/.dizzy/sessions",
-    "/opt/apps/polymarket-agents/.dizzy/sessions",
-    "/opt/apps/claude-agent-service/.dizzy/sessions",
-    "/root/.dizzy/sessions",
-  ];
+  const projects = getProjects();
+  const candidates = projects.map((p) => path.join(p.path, ".dizzy", "sessions"));
 
   const existing: string[] = [];
-  for (const dir of baseDirs) {
+  for (const dir of candidates) {
     try {
       await stat(dir);
       existing.push(dir);
