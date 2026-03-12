@@ -162,18 +162,26 @@ async function executePipeline(
         prompt = prompt.replace(/\{\{prev\.result\}\}/g, prevResult);
       }
 
-      const submitRes = await fetch(`${AGENT_SERVICE}/task`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: step.taskType,
-          prompt,
-          cwd: step.project || "/opt/apps",
-          stream: false,
-        }),
-      });
+      let submitRes: Response;
+      try {
+        submitRes = await fetch(`${AGENT_SERVICE}/task`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: step.taskType,
+            prompt,
+            cwd: step.project || "/opt/apps",
+            stream: false,
+          }),
+        });
+      } catch (fetchErr: any) {
+        throw new Error(`Agent service unavailable: ${fetchErr.message}`);
+      }
 
       const taskData = await submitRes.json();
+      if (!taskData.id) {
+        throw new Error(taskData.error || "Failed to submit task");
+      }
       stepResult.taskId = taskData.id;
       writeRuns(runs);
 

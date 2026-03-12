@@ -42,6 +42,7 @@ interface StepResult {
   stepName: string;
   status: "pending" | "running" | "completed" | "failed" | "skipped";
   taskId?: string;
+  result?: string;
   error?: string;
   startedAt?: string;
   completedAt?: string;
@@ -62,6 +63,12 @@ interface Template {
   name: string;
 }
 
+interface Project {
+  name: string;
+  path: string;
+  description?: string;
+}
+
 const STEP_STATUS_STYLES: Record<string, string> = {
   pending: "bg-bg-highlight text-fg-dim",
   running: "bg-blue/15 text-blue",
@@ -76,6 +83,13 @@ const CONDITION_LABELS: Record<string, string> = {
   on_failure: "On Failure",
 };
 
+const TASK_TYPE_BADGE: Record<string, "info" | "warning" | "purple" | "success"> = {
+  coding: "info",
+  deploy: "warning",
+  analyze: "purple",
+  orchestrate: "success",
+};
+
 function emptyStep(): PipelineStep {
   return {
     id: crypto.randomUUID(),
@@ -87,9 +101,20 @@ function emptyStep(): PipelineStep {
   };
 }
 
+function formatDuration(start: string, end?: string): string {
+  const s = new Date(start).getTime();
+  const e = end ? new Date(end).getTime() : Date.now();
+  const secs = Math.floor((e - s) / 1000);
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m ${secs % 60}s`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
+
 export function PipelinesPage() {
   const { data: pipelines, loading, refetch } = useApi<Pipeline[]>("/pipelines", 5000);
   const { data: templates } = useApi<Template[]>("/templates");
+  const { data: projects } = useApi<Project[]>("/projects");
   const { toast } = useToast();
   const confirm = useConfirm();
 
@@ -104,6 +129,14 @@ export function PipelinesPage() {
   const { data: pipelineRuns } = useApi<PipelineRun[]>(
     viewRunPipelineId ? `/pipelines/${viewRunPipelineId}/runs` : null!,
     viewRunPipelineId ? 3000 : undefined,
+  );
+
+  // Expanded step result in run viewer
+  const [expandedStep, setExpandedStep] = useState<string | null>(null);
+
+  // All runs for status display
+  const { data: allRuns } = useApi<PipelineRun[]>(
+    pipelines?.length ? `/pipelines/${pipelines[0]?.id}/runs` : null!,
   );
 
   const resetEditor = () => {
@@ -123,6 +156,14 @@ export function PipelinesPage() {
     setEditName(p.name);
     setEditDesc(p.description);
     setEditSteps(p.steps.length ? p.steps : [emptyStep()]);
+    setShowEditor(true);
+  };
+
+  const duplicatePipeline = (p: Pipeline) => {
+    setEditId(null);
+    setEditName(`${p.name} (copy)`);
+    setEditDesc(p.description);
+    setEditSteps(p.steps.map((s) => ({ ...s, id: crypto.randomUUID() })));
     setShowEditor(true);
   };
 
@@ -228,47 +269,149 @@ export function PipelinesPage() {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => setViewRunPipelineId(null)}
+              onClick={() => {
+                setViewRunPipelineId(null);
+                setExpandedStep(null);
+              }}
             >
               Close
             </Button>
           </CardHeader>
           {pipelineRuns.length === 0 ? (
-            <p className="text-sm text-fg-dim">No runs yet</p>
+            <p className="text-sm text-fg-dim p-4">No runs yet</p>
           ) : (
-            <div className="space-y-3">
-              {pipelineRuns.slice(0, 5).map((run) => (
-                <div key={run.id} className="border border-border rounded p-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge
-                      variant={
-                        run.status === "completed"
-                          ? "success"
-                          : run.status === "failed"
-                            ? "danger"
-                            : "warning"
-                      }
-                    >
-                      {run.status}
-                    </Badge>
-                    <span className="text-xs text-fg-dim">
-                      {formatRelative(run.startedAt)}
+            <div className="space-y-4">
+              {pipelineRuns.slice(0, 10).map((run) => (
+                <div key={run.id} className="border border-border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant={
+                          run.status === "completed"
+                            ? "success"
+                            : run.status === "failed"
+                              ? "danger"
+                              : "warning"
+                        }
+                      >
+                        {run.status}
+                      </Badge>
+                      <span className="text-xs text-fg-dim">
+                        {formatRelative(run.startedAt)}
+                      </span>
+                      {run.status === "running" && (
+                        <span className="text-xs text-blue">
+                          {formatDuration(run.startedAt)} elapsed
+                        </span>
+                      )}
+                      {run.completedAt && (
+                        <span className="text-xs text-fg-dark">
+                          took {formatDuration(run.startedAt, run.completedAt)}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-fg-dark font-mono">
+                      {run.id.slice(0, 8)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1">
-                    {run.steps.map((step, i) => (
-                      <div key={step.stepId} className="flex items-center gap-1">
-                        <div
-                          className={`px-2 py-1 rounded text-[10px] font-medium ${STEP_STATUS_STYLES[step.status]}`}
-                          title={step.error || step.stepName}
-                        >
-                          {step.stepName || `Step ${i + 1}`}
+
+                  {/* Step flow */}
+                  <div className="space-y-2">
+                    {run.steps.map((step, i) => {
+                      const isExpanded = expandedStep === `${run.id}-${step.stepId}`;
+                      return (
+                        <div key={step.stepId}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedStep(
+                                isExpanded ? null : `${run.id}-${step.stepId}`,
+                              )
+                            }
+                            className="w-full flex items-center gap-2 p-2 rounded hover:bg-bg-highlight transition-colors text-left cursor-pointer"
+                          >
+                            {/* Step number */}
+                            <span className="text-[10px] text-fg-dark font-mono w-5 shrink-0">
+                              #{i + 1}
+                            </span>
+
+                            {/* Status indicator */}
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-medium shrink-0 ${STEP_STATUS_STYLES[step.status]}`}
+                            >
+                              {step.status}
+                            </span>
+
+                            {/* Step name */}
+                            <span className="text-sm text-fg flex-1 truncate">
+                              {step.stepName || `Step ${i + 1}`}
+                            </span>
+
+                            {/* Duration */}
+                            {step.startedAt && (
+                              <span className="text-[10px] text-fg-dark shrink-0">
+                                {formatDuration(
+                                  step.startedAt,
+                                  step.completedAt,
+                                )}
+                              </span>
+                            )}
+
+                            {/* Running indicator */}
+                            {step.status === "running" && (
+                              <span className="relative flex h-2 w-2 shrink-0">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue opacity-75" />
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue" />
+                              </span>
+                            )}
+
+                            {/* Expand arrow */}
+                            <span className="text-fg-dark text-xs shrink-0">
+                              {isExpanded ? "▾" : "▸"}
+                            </span>
+                          </button>
+
+                          {/* Expanded step details */}
+                          {isExpanded && (
+                            <div className="ml-7 mt-1 mb-2 p-3 rounded bg-bg-dark border border-border space-y-2">
+                              {step.taskId && (
+                                <p className="text-[10px] text-fg-dark">
+                                  Task ID: <span className="font-mono text-cyan">{step.taskId}</span>
+                                </p>
+                              )}
+                              {step.result && (
+                                <div>
+                                  <p className="text-[10px] text-fg-dim mb-1">Result</p>
+                                  <pre className="text-xs text-fg whitespace-pre-wrap font-mono bg-bg rounded p-2 border border-border max-h-40 overflow-auto">
+                                    {step.result}
+                                  </pre>
+                                </div>
+                              )}
+                              {step.error && (
+                                <div>
+                                  <p className="text-[10px] text-red mb-1">Error</p>
+                                  <pre className="text-xs text-red whitespace-pre-wrap font-mono bg-red/5 rounded p-2 border border-red/20 max-h-40 overflow-auto">
+                                    {step.error}
+                                  </pre>
+                                </div>
+                              )}
+                              {!step.result && !step.error && step.status === "pending" && (
+                                <p className="text-xs text-fg-dim">Waiting to start...</p>
+                              )}
+                              {!step.result && !step.error && step.status === "running" && (
+                                <div className="flex items-center gap-2">
+                                  <Spinner size="sm" />
+                                  <p className="text-xs text-blue">Running...</p>
+                                </div>
+                              )}
+                              {!step.result && !step.error && step.status === "skipped" && (
+                                <p className="text-xs text-fg-dim">Skipped due to condition</p>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        {i < run.steps.length - 1 && (
-                          <span className="text-fg-dark text-xs">&rarr;</span>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               ))}
@@ -285,59 +428,78 @@ export function PipelinesPage() {
           </p>
         </Card>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {pipelines.map((p) => (
             <Card key={p.id}>
-              <div className="flex items-center justify-between">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium text-fg">
-                      {p.name}
-                    </span>
+              <div className="p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-fg">{p.name}</span>
                     <Badge>{p.steps.length} steps</Badge>
                   </div>
-                  {p.description && (
-                    <p className="text-xs text-fg-dim mb-2">{p.description}</p>
-                  )}
                   <div className="flex items-center gap-1">
-                    {p.steps.map((step, i) => (
-                      <div key={step.id} className="flex items-center gap-1">
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-dark text-fg-dim">
-                          {step.name || `Step ${i + 1}`}
-                        </span>
-                        {i < p.steps.length - 1 && (
-                          <span className="text-fg-dark text-[10px]">&rarr;</span>
-                        )}
-                      </div>
-                    ))}
+                    <Button size="sm" onClick={() => runPipeline(p.id)}>
+                      Run
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setViewRunPipelineId(p.id)}
+                    >
+                      Runs
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => duplicatePipeline(p)}
+                    >
+                      Duplicate
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => openEdit(p)}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => removePipeline(p.id)}
+                    >
+                      Delete
+                    </Button>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0 ml-3">
-                  <Button size="sm" onClick={() => runPipeline(p.id)}>
-                    Run
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setViewRunPipelineId(p.id)}
-                  >
-                    Runs
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => openEdit(p)}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => removePipeline(p.id)}
-                  >
-                    Delete
-                  </Button>
+                {p.description && (
+                  <p className="text-xs text-fg-dim mb-3">{p.description}</p>
+                )}
+                {/* Step flow visualization */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {p.steps.map((step, i) => (
+                    <div key={step.id} className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1 px-2 py-1 rounded bg-bg-dark border border-border">
+                        <Badge variant={TASK_TYPE_BADGE[step.taskType] ?? "default"} className="text-[8px]">
+                          {step.taskType}
+                        </Badge>
+                        <span className="text-[11px] text-fg">
+                          {step.name || `Step ${i + 1}`}
+                        </span>
+                        {step.condition !== "always" && (
+                          <span className="text-[9px] text-fg-dark">
+                            ({CONDITION_LABELS[step.condition]})
+                          </span>
+                        )}
+                      </div>
+                      {i < p.steps.length - 1 && (
+                        <span className="text-fg-dark text-xs">&rarr;</span>
+                      )}
+                    </div>
+                  ))}
                 </div>
+                <p className="text-[10px] text-fg-dark mt-2">
+                  Updated {formatRelative(p.updatedAt)}
+                </p>
               </div>
             </Card>
           ))}
@@ -352,6 +514,7 @@ export function PipelinesPage() {
           resetEditor();
         }}
         title={editId ? "Edit Pipeline" : "New Pipeline"}
+        size="lg"
       >
         <div className="space-y-4">
           <div>
@@ -376,7 +539,9 @@ export function PipelinesPage() {
           {/* Steps */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs text-fg-dim">Steps</label>
+              <label className="text-xs text-fg-dim">
+                Steps ({editSteps.length})
+              </label>
               <Button
                 size="sm"
                 variant="secondary"
@@ -389,10 +554,10 @@ export function PipelinesPage() {
               {editSteps.map((step, idx) => (
                 <div
                   key={step.id}
-                  className="border border-border rounded p-3 space-y-2"
+                  className="border border-border rounded-lg p-3 space-y-2"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-fg-dark font-mono w-5">
+                    <span className="text-[10px] text-fg-dark font-mono w-5 shrink-0">
                       #{idx + 1}
                     </span>
                     <Input
@@ -492,14 +657,20 @@ export function PipelinesPage() {
                     </Select>
                   )}
 
-                  <Input
+                  {/* Project selector */}
+                  <Select
                     value={step.project ?? ""}
                     onChange={(e) =>
                       updateStep(idx, { project: e.target.value })
                     }
-                    placeholder="Working directory (optional, e.g. /opt/apps/milady)"
-                    className="text-xs font-mono"
-                  />
+                  >
+                    <option value="">Working directory (default: /opt/apps)</option>
+                    {projects?.map((p) => (
+                      <option key={p.name} value={p.path}>
+                        {p.name} ({p.path})
+                      </option>
+                    ))}
+                  </Select>
                 </div>
               ))}
             </div>

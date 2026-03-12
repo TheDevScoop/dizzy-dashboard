@@ -31,17 +31,21 @@ async function getProjectContext(project?: string): Promise<string | undefined> 
 const AGENT_SERVICE = "http://localhost:3100";
 
 async function proxyToAgent(prompt: string) {
-  const res = await fetch(`${AGENT_SERVICE}/task`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      type: "coding",
-      prompt,
-      cwd: "/root",
-      stream: true,
-    }),
-  });
-  return res.json();
+  try {
+    const res = await fetch(`${AGENT_SERVICE}/task`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "coding",
+        prompt,
+        cwd: "/root",
+        stream: true,
+      }),
+    });
+    return res.json();
+  } catch (err: any) {
+    throw new Error(`Agent service unavailable: ${err.message}`);
+  }
 }
 
 const app = new Hono();
@@ -57,10 +61,14 @@ app.post("/skill", async (c) => {
     existingSkills = dirs.filter((d) => d.isDirectory()).map((d) => d.name);
   } catch {}
 
-  const projectContext = await getProjectContext(project);
-  const prompt = buildSkillPrompt(description, existingSkills, projectContext);
-  const result = await proxyToAgent(prompt);
-  return c.json(result);
+  try {
+    const projectContext = await getProjectContext(project);
+    const prompt = buildSkillPrompt(description, existingSkills, projectContext);
+    const result = await proxyToAgent(prompt);
+    return c.json(result);
+  } catch (err: any) {
+    return c.json({ error: err.message }, 503);
+  }
 });
 
 // Generate a hook
@@ -83,10 +91,14 @@ app.post("/hook", async (c) => {
     }
   } catch {}
 
-  const projectContext = await getProjectContext(project);
-  const prompt = buildHookPrompt(description, existingHooks, projectContext);
-  const result = await proxyToAgent(prompt);
-  return c.json(result);
+  try {
+    const projectContext = await getProjectContext(project);
+    const prompt = buildHookPrompt(description, existingHooks, projectContext);
+    const result = await proxyToAgent(prompt);
+    return c.json(result);
+  } catch (err: any) {
+    return c.json({ error: err.message }, 503);
+  }
 });
 
 // Generate MCP server config
@@ -102,10 +114,14 @@ app.post("/mcp", async (c) => {
     existingServers = Object.keys(servers);
   } catch {}
 
-  const projectContext = await getProjectContext(project);
-  const prompt = buildMcpPrompt(description, existingServers, projectContext);
-  const result = await proxyToAgent(prompt);
-  return c.json(result);
+  try {
+    const projectContext = await getProjectContext(project);
+    const prompt = buildMcpPrompt(description, existingServers, projectContext);
+    const result = await proxyToAgent(prompt);
+    return c.json(result);
+  } catch (err: any) {
+    return c.json({ error: err.message }, 503);
+  }
 });
 
 // Generate agent persona
@@ -121,10 +137,14 @@ app.post("/persona", async (c) => {
       .map((f) => f.replace(".md", ""));
   } catch {}
 
-  const projectContext = await getProjectContext(project);
-  const prompt = buildPersonaPrompt(description, existingPersonas, projectContext);
-  const result = await proxyToAgent(prompt);
-  return c.json(result);
+  try {
+    const projectContext = await getProjectContext(project);
+    const prompt = buildPersonaPrompt(description, existingPersonas, projectContext);
+    const result = await proxyToAgent(prompt);
+    return c.json(result);
+  } catch (err: any) {
+    return c.json({ error: err.message }, 503);
+  }
 });
 
 export default app;

@@ -168,18 +168,25 @@ app.post("/:id/run", async (c) => {
 
   const project = body.project || template.defaultProject || "/opt/apps";
 
-  const res = await fetch(`${AGENT_SERVICE}/task`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      type: template.taskType,
-      prompt,
-      cwd: project,
-      stream: body.stream ?? true,
-    }),
-  });
+  try {
+    const res = await fetch(`${AGENT_SERVICE}/task`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: template.taskType,
+        prompt,
+        cwd: project,
+        stream: body.stream ?? true,
+      }),
+    });
 
-  return c.json(await res.json(), res.status as any);
+    return c.json(await res.json(), res.status as any);
+  } catch (err: any) {
+    return c.json(
+      { error: `Agent service unavailable: ${err.message}` },
+      503,
+    );
+  }
 });
 
 export default app;

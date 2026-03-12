@@ -13,43 +13,36 @@ app.get("/usage", async (c) => {
   const pool = getPool();
   const period = c.req.query("period") ?? "daily";
   const project = c.req.query("project");
-  const days = Number(c.req.query("days") ?? 30);
+  const days = Math.max(1, Math.min(365, Number(c.req.query("days") ?? 30) || 30));
 
-  let sql: string;
-  const params: any[] = [];
+  const params: any[] = [days];
+  let paramIdx = 2;
+
+  let dateExpr: string;
+  let groupBy: string;
 
   if (period === "weekly") {
-    sql = `SELECT date_trunc('week', created_at)::date as date,
-           COALESCE(SUM(input_tokens), 0) as input,
-           COALESCE(SUM(output_tokens), 0) as output
-           FROM token_usage
-           WHERE created_at >= NOW() - INTERVAL '${days} days'`;
+    dateExpr = "date_trunc('week', created_at)::date";
   } else if (period === "monthly") {
-    sql = `SELECT date_trunc('month', created_at)::date as date,
-           COALESCE(SUM(input_tokens), 0) as input,
-           COALESCE(SUM(output_tokens), 0) as output
-           FROM token_usage
-           WHERE created_at >= NOW() - INTERVAL '${days} days'`;
+    dateExpr = "date_trunc('month', created_at)::date";
   } else {
-    sql = `SELECT DATE(created_at) as date,
-           COALESCE(SUM(input_tokens), 0) as input,
-           COALESCE(SUM(output_tokens), 0) as output
-           FROM token_usage
-           WHERE created_at >= NOW() - INTERVAL '${days} days'`;
+    dateExpr = "DATE(created_at)";
   }
+  groupBy = dateExpr;
+
+  let sql = `SELECT ${dateExpr} as date,
+         COALESCE(SUM(input_tokens), 0) as input,
+         COALESCE(SUM(output_tokens), 0) as output
+         FROM token_usage
+         WHERE created_at >= NOW() - make_interval(days => $1)`;
 
   if (project) {
+    sql += ` AND project = $${paramIdx}`;
     params.push(project);
-    sql += ` AND project = $1`;
+    paramIdx++;
   }
 
-  if (period === "weekly") {
-    sql += ` GROUP BY date_trunc('week', created_at)::date ORDER BY date`;
-  } else if (period === "monthly") {
-    sql += ` GROUP BY date_trunc('month', created_at)::date ORDER BY date`;
-  } else {
-    sql += ` GROUP BY DATE(created_at) ORDER BY date`;
-  }
+  sql += ` GROUP BY ${groupBy} ORDER BY date`;
 
   const result = await pool.query(sql, params);
 
